@@ -246,12 +246,18 @@ echo str_replace('</head>', '<link rel="stylesheet" href="css/dashboard.css?v=' 
                                 <?php elseif ($stat['key'] === 'inspected'): ?>
                                     <?php include 'partials/dashboard-unique-inspected-card.php'; ?>
                                 <?php else: ?>
-                                    <article class="dash-stat card d-block h-100 p-3 p-lg-4">
+                                    <?php
+                                    $activeInventoryUrl = '#dashboardCoverageChart';
+                                    if ($filters['branch'] !== '') {
+                                        $activeInventoryUrl .= '?' . http_build_query(['branch' => $filters['branch']]);
+                                    }
+                                    ?>
+                                    <a id="dashboardActiveEquipmentLink" class="dash-stat dash-active-equipment-card card h-100 p-3 p-lg-4" href="<?= dashboardEscape($activeInventoryUrl) ?>" aria-label="View active fire extinguisher inventory">
                                         <span class="dash-stat-icon d-inline-flex align-items-center justify-content-center mb-3 <?= $stat['color'] ?>"><i class="bi <?= $stat['icon'] ?>" aria-hidden="true"></i></span>
                                         <h3><?= $stat['label'] ?></h3>
                                         <strong data-summary="<?= $stat['key'] ?>"><?= number_format($summary[$stat['key']]) ?></strong>
                                         <p><?= $stat['description'] ?></p>
-                                    </article>
+                                    </a>
                                 <?php endif; ?>
                             </div>
                         <?php endforeach; ?>

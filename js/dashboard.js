@@ -220,6 +220,17 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    // Keep the summary link on the same branch scope as the dashboard.
+    function updateActiveEquipmentLink(data) {
+        const link = document.getElementById('dashboardActiveEquipmentLink');
+        if (!link) return;
+        const inventoryUrl = new URL('#dashboardCoverageChart', window.location.href);
+        if (data.filters.branch) {
+            inventoryUrl.searchParams.set('branch', data.filters.branch);
+        }
+        link.href = inventoryUrl.toString();
+    }
+
     // Provide the same monthly counts as a readable alternative to the chart.
     function updateMonthlyTable(data) {
         const table = document.createElement('table');
@@ -428,6 +439,7 @@ document.addEventListener('DOMContentLoaded', function () {
         updateUninspectedBreakdown(data);
         updateSubmissionBreakdown(data);
         updateUniqueInspectedBreakdown(data);
+        updateActiveEquipmentLink(data);
         updateEquipmentCards(data);
         updateCharts(data);
     }
