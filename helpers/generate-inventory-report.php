@@ -184,7 +184,7 @@ function isSpareUnit($data)
             )
         )
     );
-    return $placement === 'storage';
+    return $placement === 'spare';
 }
 
 
