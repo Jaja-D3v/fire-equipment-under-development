@@ -47,14 +47,14 @@ $totalPages = (int) ceil($totalRecords / $limit);
     include 'partials/header-nav.php';
     ?>
 
-<div class="container-fluid px-3 px-lg-4 pt-3 pt-lg-4">
+    <div class="container-fluid px-3 px-lg-4 pt-3 pt-lg-4">
       <header class="fe-ios-header mb-3">
         <div class="row align-items-center g-3">
           <div class="col-12 col-xl">
             <h1 class="fw-semibold mb-1">Fire Extinguishers Expiring Soon</h1>
             <p class="mb-0">List of all fire extinguishers that are expiring soon.</p>
           </div>
-<div class="col-12 col-xl-auto">
+          <div class="col-12 col-xl-auto">
             <?php
             $role = strtolower(trim(
               isset($_SESSION['Role']) ? $_SESSION['Role'] : ''
@@ -124,66 +124,66 @@ $totalPages = (int) ceil($totalRecords / $limit);
           <div class="row g-0 justify-content-center">
             <div class="fe-ios-filters p-3 mb-3">
               <div class="row g-2 align-items-end">
-              <div class="col-12 col-sm-6">
-                <label for="conditionFilter">Condition</label>
-
-                <?php
-                $selectedCondition = strtolower(trim($_GET['condition'] ?? 'all'));
-                ?>
-
-                <select id="conditionFilter" class="form-select" aria-label="Filter by condition">
-
-                  <option value="all" <?= $selectedCondition === 'all' ? 'selected' : '' ?>>
-                    All Conditions
-                  </option>
-                  <option value="good" <?= $selectedCondition === 'good' ? 'selected' : '' ?>>
-                    Good Condition
-                  </option>
-                  <option value="not-good" <?= $selectedCondition === 'not-good' ? 'selected' : '' ?>>
-                    No Good
-                  </option>
-
-                </select>
-              </div>
-
-              <?php if (in_array(strtolower(trim($_SESSION['Role'] ?? '')), ['admin', 'super admin'], true)): ?>
-
-                <?php
-                $adminBranch = trim($_SESSION['Branch'] ?? '');
-                $selectedBranch = $_GET['branch'] ?? (strtolower(trim($_SESSION['Role'] ?? '')) === 'super admin' ? 'all' : $adminBranch);
-
-                if (empty($selectedBranch)) {
-
-                  $selectedBranch = 'all';
-                }
-
-                $branches = getAllDropdownBranches();
-                ?>
-
                 <div class="col-12 col-sm-6">
-                  <label for="branchFilter">Branch</label>
-                  <select class="form-select" id="branchFilter">
-                    <option value="all" <?= $selectedBranch === 'all' ? 'selected' : '' ?>>
-                      All Branches
+                  <label for="conditionFilter">Condition</label>
+
+                  <?php
+                  $selectedCondition = strtolower(trim($_GET['condition'] ?? 'all'));
+                  ?>
+
+                  <select id="conditionFilter" class="form-select" aria-label="Filter by condition">
+
+                    <option value="all" <?= $selectedCondition === 'all' ? 'selected' : '' ?>>
+                      All Conditions
+                    </option>
+                    <option value="good" <?= $selectedCondition === 'good' ? 'selected' : '' ?>>
+                      Good Condition
+                    </option>
+                    <option value="not-good" <?= $selectedCondition === 'not-good' ? 'selected' : '' ?>>
+                      No Good
                     </option>
 
-                    <?php if (!empty($branches)): ?>
-
-                      <?php foreach ($branches as $branch): ?>
-
-                        <option value="<?= htmlspecialchars($branch['value']) ?>" <?= $selectedBranch === $branch['value'] ? 'selected' : '' ?>>
-                          <?= htmlspecialchars($branch['value']) ?>
-                        </option>
-
-                      <?php endforeach; ?>
-
-                    <?php endif; ?>
-
                   </select>
-
                 </div>
 
-              <?php endif; ?>
+                <?php if (in_array(strtolower(trim($_SESSION['Role'] ?? '')), ['admin', 'super admin'], true)): ?>
+
+                  <?php
+                  $adminBranch = trim($_SESSION['Branch'] ?? '');
+                  $selectedBranch = $_GET['branch'] ?? (strtolower(trim($_SESSION['Role'] ?? '')) === 'super admin' ? 'all' : $adminBranch);
+
+                  if (empty($selectedBranch)) {
+
+                    $selectedBranch = 'all';
+                  }
+
+                  $branches = getAllDropdownBranches();
+                  ?>
+
+                  <div class="col-12 col-sm-6">
+                    <label for="branchFilter">Branch</label>
+                    <select class="form-select" id="branchFilter">
+                      <option value="all" <?= $selectedBranch === 'all' ? 'selected' : '' ?>>
+                        All Branches
+                      </option>
+
+                      <?php if (!empty($branches)): ?>
+
+                        <?php foreach ($branches as $branch): ?>
+
+                          <option value="<?= htmlspecialchars($branch['value']) ?>" <?= $selectedBranch === $branch['value'] ? 'selected' : '' ?>>
+                            <?= htmlspecialchars($branch['value']) ?>
+                          </option>
+
+                        <?php endforeach; ?>
+
+                      <?php endif; ?>
+
+                    </select>
+
+                  </div>
+
+                <?php endif; ?>
 
 
 
@@ -205,107 +205,90 @@ $totalPages = (int) ceil($totalRecords / $limit);
                 </div>
 
               <?php else: ?>
+                <div class="inspection-table-card fe-extinguisher-table-card mt-1">
+                  <div class="table-responsive">
+                    <table class="inspection-table w-100">
+                      <thead>
+                        <tr>
+                          <th class="px-3 py-3 small text-secondary text-uppercase text-nowrap">Extinguisher Code</th>
+                          <th class="py-3 small text-secondary text-uppercase">Location</th>
+                          <th class="py-3 small text-secondary text-uppercase">Branch</th>
+                          <th class="py-3 small text-secondary text-uppercase">Status</th>
+                          <th class="px-3 py-3 small text-secondary text-uppercase text-end">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <?php foreach ($info as $data): ?>
 
-                <?php foreach ($info as $data): ?>
+                          <?php
+                          $condition = trim((string) ($data['condition_status'] ?? ''));
+                          $normalizedCondition = strtolower($condition);
 
-                  <?php
-                  $condition = trim((string) ($data['condition_status'] ?? ''));
-                  $normalizedCondition = strtolower($condition);
+                          if ($normalizedCondition === 'good') {
 
-                  if ($normalizedCondition === 'good') {
+                            $badgeClass = 'bg-success-subtle text-success';
+                            $statusIcon = 'bi-check-circle-fill';
+                            $conditionLabel = 'Good';
+                          } elseif (in_array($normalizedCondition, ['no good', 'not good'], true)) {
 
-                    $badgeClass = 'bg-success-subtle text-success';
-                    $statusIcon = 'bi-check-circle-fill';
-                    $conditionLabel = 'Good';
-                  } elseif (in_array($normalizedCondition, ['no good', 'not good'], true)) {
+                            $badgeClass = 'bg-danger-subtle text-danger';
+                            $statusIcon = 'bi-exclamation-circle-fill';
+                            $conditionLabel = 'No Good';
+                          } else {
 
-                    $badgeClass = 'bg-danger-subtle text-danger';
-                    $statusIcon = 'bi-exclamation-circle-fill';
-                    $conditionLabel = 'No Good';
-                  } else {
+                            $badgeClass = 'bg-secondary-subtle text-secondary';
+                            $statusIcon = 'bi-question-circle-fill';
+                            $conditionLabel = $condition !== '' ? $condition : 'Unknown';
+                          }
 
-                    $badgeClass = 'bg-secondary-subtle text-secondary';
-                    $statusIcon = 'bi-question-circle-fill';
-                    $conditionLabel = $condition !== '' ? $condition : 'Unknown';
-                  }
+                          $expirationBadge = null;
+                          $expirationBadgeClass = '';
+                          $expirationIcon = '';
 
-                  $expirationBadge = null;
-                  $expirationBadgeClass = '';
-                  $expirationIcon = '';
+                          if (!empty($data['expiration_date'])) {
 
-                  if (!empty($data['expiration_date'])) {
+                            $today = new DateTime('today');
+                            $expirationDate = new DateTime($data['expiration_date']);
+                            $twoMonthsFromNow = (clone $today)->modify('+2 months');
 
-                    $today = new DateTime('today');
-                    $expirationDate = new DateTime($data['expiration_date']);
-                    $twoMonthsFromNow = (clone $today)->modify('+2 months');
+                            if ($expirationDate < $today) {
 
-                    if ($expirationDate < $today) {
+                              $expiredDays = $today->diff($expirationDate)->days;
+                              $expirationBadge = "Expired {$expiredDays} days ago";
+                              $expirationBadgeClass = 'bg-danger-subtle text-danger';
+                              $expirationIcon = 'bi-exclamation-triangle-fill';
+                            } elseif ($expirationDate <= $twoMonthsFromNow) {
 
-                      $expiredDays = $today->diff($expirationDate)->days;
-                      $expirationBadge = "Expired {$expiredDays} days ago";
-                      $expirationBadgeClass = 'bg-danger-subtle text-danger';
-                      $expirationIcon = 'bi-exclamation-triangle-fill';
-                    } elseif ($expirationDate <= $twoMonthsFromNow) {
+                              $remainingDays = $today->diff($expirationDate)->days;
+                              $expirationBadge = "Expires in {$remainingDays} days";
+                              $expirationBadgeClass = 'bg-warning-subtle text-warning-emphasis';
+                              $expirationIcon = 'bi-hourglass-split';
+                            }
+                          }
+                          ?>
 
-                      $remainingDays = $today->diff($expirationDate)->days;
-                      $expirationBadge = "Expires in {$remainingDays} days";
-                      $expirationBadgeClass = 'bg-warning-subtle text-warning-emphasis';
-                      $expirationIcon = 'bi-hourglass-split';
-                    }
-                  }
-                  ?>
-
-                  <div class="card fe-ios-record mb-2 extinguisher-card">
-                    <div class="card-body p-3">
-                      <div class="row gx-3 gy-2 align-items-center">
-                        <div class="col-9 col-sm-10 col-md-5 col-xl-3 order-0">
-                          <div class="d-flex align-items-center">
-                            <div class="fe-ios-icon d-flex align-items-center justify-content-center flex-shrink-0 me-2">
-                              <i class="fa-solid fa-fire-extinguisher" aria-hidden="true"></i>
-                            </div>
-                            <div class="fe-ios-identity">
-                              <div class="fe-ios-name">Fire Extinguisher</div>
-                              <div class="extinguisher-code"><?= htmlspecialchars($data['extinguisher_code']) ?></div>
-                            </div>
-                          </div>
-                        </div>
-                        <div class="col-3 col-sm-2 col-md-1 col-xl-1 order-1 order-md-2 order-xl-5 text-end">
-                          <button type="button"
-                            class="btn btn-outline-primary fe-ios-action view-extinguisher-btn d-inline-flex align-items-center justify-content-center"
-                            data-id="<?= htmlspecialchars($data['extinguisher_id']) ?>"
-                            data-bs-toggle="modal" data-bs-target="#viewFireExtinguisherModal"
-                            aria-label="View details for <?= htmlspecialchars($data['extinguisher_code']) ?>" title="View details">
-                            <i class="bi bi-chevron-right" aria-hidden="true"></i>
-                          </button>
-                        </div>
-                        <div class="col-12 col-md-6 col-xl-3 order-2 order-md-1 order-xl-4">
-                          <div class="d-flex flex-wrap justify-content-md-end justify-content-xl-start align-items-center gap-1">
-                            <span class="badge <?= $badgeClass ?> rounded-pill">
-                              <i class="bi <?= $statusIcon ?> me-1" aria-hidden="true"></i>
-                              <?= htmlspecialchars($conditionLabel) ?>
-                            </span>
-                            <?php if ($expirationBadge !== null): ?>
-                              <span class="badge <?= $expirationBadgeClass ?> rounded-pill">
-                                <i class="bi <?= $expirationIcon ?> me-1" aria-hidden="true"></i>
-                                <?= htmlspecialchars($expirationBadge) ?>
-                              </span>
-                            <?php endif; ?>
-                          </div>
-                        </div>
-                        <div class="col-6 col-xl-3 order-3 order-xl-1">
-                          <div class="fe-ios-label">Location</div>
-                          <div class="fe-ios-value extinguisher-location"
-                            title="<?= htmlspecialchars($data['location']) ?>"><?= htmlspecialchars($data['location']) ?></div>
-                        </div>
-                        <div class="col-6 col-xl-2 order-4 order-xl-2">
-                          <div class="fe-ios-label">Branch</div>
-                          <div class="fe-ios-value"
-                            title="<?= htmlspecialchars($data['branch']) ?>"><?= htmlspecialchars($data['branch']) ?></div>
-                        </div>
-                      </div>
-                    </div>
+                          <tr class="extinguisher-card">
+                            <td class="px-3 fw-semibold text-primary small text-nowrap"><i class="fa-solid fa-fire-extinguisher me-2" aria-hidden="true"></i><span class="extinguisher-code"><?= htmlspecialchars($data['extinguisher_code']) ?></span></td>
+                            <td class="small extinguisher-location" title="<?= htmlspecialchars($data['location']) ?>"><?= htmlspecialchars($data['location']) ?></td>
+                            <td class="small" title="<?= htmlspecialchars($data['branch']) ?>"><?= htmlspecialchars($data['branch']) ?></td>
+                            <td class="small">
+                              <div class="d-flex flex-wrap align-items-center gap-1"><span class="badge <?= $badgeClass ?> rounded-pill"><i class="bi <?= $statusIcon ?> me-1" aria-hidden="true"></i><?= htmlspecialchars($conditionLabel) ?></span><?php if ($expirationBadge !== null): ?><span class="badge <?= $expirationBadgeClass ?> rounded-pill"><i class="bi <?= $expirationIcon ?> me-1" aria-hidden="true"></i><?= htmlspecialchars($expirationBadge) ?></span><?php endif; ?></div>
+                            </td>
+                            <td class="px-3 text-end">
+                              <button type="button"
+                                class="btn btn-primary btn-sm view-extinguisher-btn text-nowrap"
+                                data-id="<?= htmlspecialchars($data['extinguisher_id']) ?>"
+                                data-bs-toggle="modal" data-bs-target="#viewFireExtinguisherModal"
+                                aria-label="View details for <?= htmlspecialchars($data['extinguisher_code']) ?>" title="View details">
+                                View Details <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
+                              </button>
+                            </td>
+                          </tr>
+                        <?php endforeach; ?>
+                      </tbody>
+                    </table>
                   </div>
-                <?php endforeach; ?>
+                </div>
               <?php endif; ?>
 
             </div>
@@ -968,9 +951,15 @@ $totalPages = (int) ceil($totalRecords / $limit);
               const expirationDate = document.getElementById('expirationDate');
 
               let addExpirationManuallyEdited = false;
-              expirationDate.addEventListener('input', () => { addExpirationManuallyEdited = true; });
-              expirationDate.addEventListener('change', () => { addExpirationManuallyEdited = true; });
-              const resetAddExpirationTracking = () => { addExpirationManuallyEdited = false; };
+              expirationDate.addEventListener('input', () => {
+                addExpirationManuallyEdited = true;
+              });
+              expirationDate.addEventListener('change', () => {
+                addExpirationManuallyEdited = true;
+              });
+              const resetAddExpirationTracking = () => {
+                addExpirationManuallyEdited = false;
+              };
               document.getElementById('addFireExtinguisherModal').addEventListener('show.bs.modal', resetAddExpirationTracking);
               expirationDate.form.addEventListener('reset', resetAddExpirationTracking);
               manufacturedDate.addEventListener('change', function() {

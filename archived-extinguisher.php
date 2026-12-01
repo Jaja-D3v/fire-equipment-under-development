@@ -20,17 +20,17 @@ include './backend/controller/DropdownController.php';
 <?php include 'partials/header.php'; ?>
 
 <body class="fe-inventory-page">
-  <style>
-    .fe-inventory-page .fe-ios-empty {
-      border: 1px solid #e2e6ec;
-      border-radius: 14px;
-      background: #fff;
-      box-shadow: none;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      color: #253044;
-      font-size: 13px;
-    }
-  </style>
+    <style>
+        .fe-inventory-page .fe-ios-empty {
+            border: 1px solid #e2e6ec;
+            border-radius: 14px;
+            background: #fff;
+            box-shadow: none;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            color: #253044;
+            font-size: 13px;
+        }
+    </style>
 
     <?php include 'partials/side-nav.php'; ?>
     <div class="wrapper d-flex flex-column min-vh-100">
@@ -85,17 +85,17 @@ include './backend/controller/DropdownController.php';
         $paginationQuery = http_build_query($paginationParams);
         ?>
 
-<div class="container-fluid px-3 px-lg-4 pt-3 pt-lg-4">
-      <header class="fe-ios-header mb-3">
-        <div class="row align-items-center g-3">
-          <div class="col-12 col-xl">
-            <h1 class="fw-semibold mb-1">Archived Fire Extinguishers</h1>
-            <p class="mb-0">View archive fire extinguishers.</p>
-          </div>
+        <div class="container-fluid px-3 px-lg-4 pt-3 pt-lg-4">
+            <header class="fe-ios-header mb-3">
+                <div class="row align-items-center g-3">
+                    <div class="col-12 col-xl">
+                        <h1 class="fw-semibold mb-1">Archived Fire Extinguishers</h1>
+                        <p class="mb-0">View archive fire extinguishers.</p>
+                    </div>
 
+                </div>
+            </header>
         </div>
-      </header>
-    </div>
 
         <div class="body flex-grow-1">
             <div class="container-fluid px-3 px-lg-4 py-0">
@@ -104,97 +104,97 @@ include './backend/controller/DropdownController.php';
                     <!-- SEARCH -->
                     <div class="fe-ios-filters p-3 mb-3">
                         <div class="row g-2 align-items-end">
-                        <form method="get" action="archived-extinguisher.php" class="col-12 col-sm-8">
-                            <label for="searchDeletedExtinguisher">Search fire extinguisher code</label>
-                            <input type="hidden" name="page" value="1">
-                            <?php if (isset($_GET['branch'])): ?>
-                                <input type="hidden" name="branch" value="<?= htmlspecialchars((string) $_GET['branch'], ENT_QUOTES, 'UTF-8') ?>">
-                            <?php endif; ?>
-                            <div class="input-group">
-                            <input
-                                type="search"
-                                id="searchDeletedExtinguisher"
-                                name="search"
-                                data-server-search="true"
-                                value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>"
-                                class="form-control"
-                                placeholder="Search archived extinguishers code...">
-                            <button type="submit" class="btn btn-primary">Search</button>
-                            </div>
-                        </form>
+                            <form method="get" action="archived-extinguisher.php" class="col-12 col-sm-8">
+                                <label for="searchDeletedExtinguisher">Search fire extinguisher code</label>
+                                <input type="hidden" name="page" value="1">
+                                <?php if (isset($_GET['branch'])): ?>
+                                    <input type="hidden" name="branch" value="<?= htmlspecialchars((string) $_GET['branch'], ENT_QUOTES, 'UTF-8') ?>">
+                                <?php endif; ?>
+                                <div class="input-group">
+                                    <input
+                                        type="search"
+                                        id="searchDeletedExtinguisher"
+                                        name="search"
+                                        data-server-search="true"
+                                        value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>"
+                                        class="form-control"
+                                        placeholder="Search archived extinguishers code...">
+                                    <button type="submit" class="btn btn-primary">Search</button>
+                                </div>
+                            </form>
 
-                        <!-- Branch Filter - ADMIN ONLY -->
-                        <?php if (in_array(strtolower(trim($_SESSION['Role'] ?? '')), ['admin', 'super admin'], true)): ?>
+                            <!-- Branch Filter - ADMIN ONLY -->
+                            <?php if (in_array(strtolower(trim($_SESSION['Role'] ?? '')), ['admin', 'super admin'], true)): ?>
 
-                            <?php
-                            // Branch ng naka-login na Admin
-                            $adminBranch = trim($_SESSION['Branch'] ?? '');
-                            $selectedBranch = $_GET['branch'] ?? (strtolower(trim($_SESSION['Role'] ?? '')) === 'super admin' ? 'all' : $adminBranch);
+                                <?php
+                                // Branch ng naka-login na Admin
+                                $adminBranch = trim($_SESSION['Branch'] ?? '');
+                                $selectedBranch = $_GET['branch'] ?? (strtolower(trim($_SESSION['Role'] ?? '')) === 'super admin' ? 'all' : $adminBranch);
 
-                            if (empty($selectedBranch)) {
-                                $selectedBranch = 'all';
-                            }
-
-                            // Get all branches
-                            $branches = getAllDropdownBranches();
-                            ?>
-
-                            <div class="col-12 col-sm-4">
-                                <label for="branchFilter">Branch</label>
-                                <select class="form-select" id="branchFilter">
-
-                                    <!-- All Branches -->
-                                    <option
-                                        value="all"
-                                        <?= $selectedBranch === 'all' ? 'selected' : '' ?>>
-                                        All Branches
-                                    </option>
-
-                                    <?php if (!empty($branches)): ?>
-
-                                        <?php foreach ($branches as $branch): ?>
-
-                                            <option
-                                                value="<?= htmlspecialchars($branch['value']) ?>"
-                                                <?= $selectedBranch === $branch['value'] ? 'selected' : '' ?>>
-
-                                                <?= htmlspecialchars($branch['value']) ?>
-
-                                            </option>
-
-                                        <?php endforeach; ?>
-
-                                    <?php endif; ?>
-
-                                </select>
-
-                            </div>
-
-                        <?php endif; ?>
-
-
-                        <script>
-                            document.addEventListener('DOMContentLoaded', function() {
-
-                                const branchFilter = document.getElementById('branchFilter');
-
-                                if (!branchFilter) {
-                                    return;
+                                if (empty($selectedBranch)) {
+                                    $selectedBranch = 'all';
                                 }
 
-                                branchFilter.addEventListener('change', function() {
+                                // Get all branches
+                                $branches = getAllDropdownBranches();
+                                ?>
 
-                                    const selectedBranch = this.value;
-                                    const url = new URL(window.location.href);
-                                    url.searchParams.set('branch', selectedBranch);
+                                <div class="col-12 col-sm-4">
+                                    <label for="branchFilter">Branch</label>
+                                    <select class="form-select" id="branchFilter">
 
-                                    // Reload page with selected branch
-                                    window.location.href = url.toString();
+                                        <!-- All Branches -->
+                                        <option
+                                            value="all"
+                                            <?= $selectedBranch === 'all' ? 'selected' : '' ?>>
+                                            All Branches
+                                        </option>
+
+                                        <?php if (!empty($branches)): ?>
+
+                                            <?php foreach ($branches as $branch): ?>
+
+                                                <option
+                                                    value="<?= htmlspecialchars($branch['value']) ?>"
+                                                    <?= $selectedBranch === $branch['value'] ? 'selected' : '' ?>>
+
+                                                    <?= htmlspecialchars($branch['value']) ?>
+
+                                                </option>
+
+                                            <?php endforeach; ?>
+
+                                        <?php endif; ?>
+
+                                    </select>
+
+                                </div>
+
+                            <?php endif; ?>
+
+
+                            <script>
+                                document.addEventListener('DOMContentLoaded', function() {
+
+                                    const branchFilter = document.getElementById('branchFilter');
+
+                                    if (!branchFilter) {
+                                        return;
+                                    }
+
+                                    branchFilter.addEventListener('change', function() {
+
+                                        const selectedBranch = this.value;
+                                        const url = new URL(window.location.href);
+                                        url.searchParams.set('branch', selectedBranch);
+
+                                        // Reload page with selected branch
+                                        window.location.href = url.toString();
+
+                                    });
 
                                 });
-
-                            });
-                        </script>
+                            </script>
 
                         </div>
                     </div>
@@ -204,94 +204,86 @@ include './backend/controller/DropdownController.php';
                     <!-- ============================= -->
 
                     <div id="deletedExtinguisherContainer">
+                        <div class="inspection-table-card fe-extinguisher-table-card mt-1">
+                            <div class="table-responsive">
+                                <table class="inspection-table w-100">
+                                    <thead>
+                                        <tr>
+                                            <th class="px-3 py-3 small text-secondary text-uppercase text-nowrap">Extinguisher Code</th>
+                                            <th class="py-3 small text-secondary text-uppercase">Location</th>
+                                            <th class="py-3 small text-secondary text-uppercase">Branch</th>
+                                            <th class="py-3 small text-secondary text-uppercase">Status</th>
+                                            <th class="px-3 py-3 small text-secondary text-uppercase text-end">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($info as $data): ?>
 
-                        <?php foreach ($info as $data): ?>
+                                            <?php
 
-                            <?php
+                                            $condition = $data['condition_status'];
 
-                            $condition = $data['condition_status'];
+                                            if ($condition === 'Good') {
 
-                            if ($condition === 'Good') {
+                                                $badgeClass = 'bg-success-subtle text-success';
+                                                $statusIcon = 'bi-check-circle-fill';
+                                            } else {
 
-                                $badgeClass = 'bg-success-subtle text-success';
-                                $statusIcon = 'bi-check-circle-fill';
-                            } else {
+                                                $badgeClass = 'bg-danger-subtle text-danger';
+                                                $statusIcon = 'bi-exclamation-circle-fill';
+                                            }
 
-                                $badgeClass = 'bg-danger-subtle text-danger';
-                                $statusIcon = 'bi-exclamation-circle-fill';
-                            }
+                                            ?>
 
-                            ?>
+                                            <tr class="extinguisher-card">
+                                                <td class="px-3 fw-semibold text-primary small text-nowrap"><i class="fa-solid fa-fire-extinguisher me-2" aria-hidden="true"></i><span class="extinguisher-code"><?= htmlspecialchars($data['extinguisher_code']) ?></span></td>
+                                                <td class="small extinguisher-location" title="<?= htmlspecialchars($data['location']) ?>"><?= htmlspecialchars($data['location']) ?></td>
+                                                <td class="small" title="<?= htmlspecialchars($data['branch']) ?>"><?= htmlspecialchars($data['branch']) ?></td>
+                                                <td class="small">
+                                                    <div class="d-flex flex-wrap align-items-center gap-1"><span class="badge bg-secondary-subtle text-secondary rounded-pill"><i class="bi bi-archive me-1" aria-hidden="true"></i>Archived</span><span class="badge <?= $badgeClass ?> rounded-pill"><i class="bi <?= $statusIcon ?> me-1" aria-hidden="true"></i><?= htmlspecialchars($condition) ?></span></div>
+                                                </td>
+                                                <td class="px-3 text-end">
+                                                    <button type="button"
+                                                        class="btn btn-primary btn-sm view-extinguisher-btn text-nowrap"
+                                                        data-id="<?= htmlspecialchars($data['extinguisher_id']) ?>"
+                                                        data-bs-toggle="modal" data-bs-target="#viewDeletedFireExtinguisherModal"
+                                                        aria-label="View details for <?= htmlspecialchars($data['extinguisher_code']) ?>" title="View details">
+                                                        View Details <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        <?php endforeach; ?>
 
-                  <div class="card fe-ios-record mb-2 extinguisher-card">
-                    <div class="card-body p-3">
-                      <div class="row gx-3 gy-2 align-items-center">
-                        <div class="col-9 col-sm-10 col-md-5 col-xl-3 order-0">
-                          <div class="d-flex align-items-center">
-                            <div class="fe-ios-icon d-flex align-items-center justify-content-center flex-shrink-0 me-2">
-                              <i class="fa-solid fa-fire-extinguisher" aria-hidden="true"></i>
-                            </div>
-                            <div class="fe-ios-identity">
-                              <div class="fe-ios-name">Fire Extinguisher</div>
-                              <div class="extinguisher-code"><?= htmlspecialchars($data['extinguisher_code']) ?></div>
-                            </div>
-                          </div>
-                        </div>
-                        <div class="col-3 col-sm-2 col-md-1 col-xl-1 order-1 order-md-2 order-xl-5 text-end">
-                          <button type="button"
-                            class="btn btn-outline-primary fe-ios-action view-extinguisher-btn d-inline-flex align-items-center justify-content-center"
-                            data-id="<?= htmlspecialchars($data['extinguisher_id']) ?>"
-                            data-bs-toggle="modal" data-bs-target="#viewDeletedFireExtinguisherModal"
-                            aria-label="View details for <?= htmlspecialchars($data['extinguisher_code']) ?>" title="View details">
-                            <i class="bi bi-chevron-right" aria-hidden="true"></i>
-                          </button>
-                        </div>
-                        <div class="col-12 col-md-6 col-xl-3 order-2 order-md-1 order-xl-4">
-                          <div class="d-flex flex-wrap justify-content-md-end justify-content-xl-start align-items-center gap-1">
-                            <span class="badge bg-secondary-subtle text-secondary rounded-pill"><i class="bi bi-archive me-1" aria-hidden="true"></i>Archived</span>
-                            <span class="badge <?= $badgeClass ?> rounded-pill">
-                              <i class="bi <?= $statusIcon ?> me-1" aria-hidden="true"></i>
-                              <?= htmlspecialchars($condition) ?>
-                            </span>
-                          </div>
-                        </div>
-                        <div class="col-6 col-xl-3 order-3 order-xl-1">
-                          <div class="fe-ios-label">Location</div>
-                          <div class="fe-ios-value extinguisher-location"
-                            title="<?= htmlspecialchars($data['location']) ?>"><?= htmlspecialchars($data['location']) ?></div>
-                        </div>
-                        <div class="col-6 col-xl-2 order-4 order-xl-2">
-                          <div class="fe-ios-label">Branch</div>
-                          <div class="fe-ios-value"
-                            title="<?= htmlspecialchars($data['branch']) ?>"><?= htmlspecialchars($data['branch']) ?></div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                        <?php endforeach; ?>
-
-                        <!-- NO DATA -->
-                        <?php if (empty($info)): ?>
-                            <div class="fe-ios-empty text-center text-body-secondary py-4 px-3 my-3">
-                                <div class="py-3">
-                                    <i class="bi bi-trash3 fs-1 d-block mb-3"></i>
-                                    <div class="fw-semibold fs-6">
-                                        <?php if ($search !== ''): ?>
-                                            No archived extinguishers match “<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>”.
-                                        <?php else: ?>
-                                            No archived fire extinguishers.
+                                        <!-- NO DATA -->
+                                        <?php if (empty($info)): ?>
+                                            <tr>
+                                                <td colspan="5" class="text-center py-5">
+                                                    <div class="text-body-secondary small">
+                                                        <div class="py-3">
+                                                            <i class="bi bi-trash3 fs-1 d-block mb-3"></i>
+                                                            <div class="fw-semibold fs-6">
+                                                                <?php if ($search !== ''): ?>
+                                                                    No archived extinguishers match “<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>”.
+                                                                <?php else: ?>
+                                                                    No archived fire extinguishers.
+                                                                <?php endif; ?>
+                                                            </div>
+                                                            <small class="text-body-secondary">
+                                                                <?php if ($search !== ''): ?>
+                                                                    Try another extinguisher code or location.
+                                                                <?php else: ?>
+                                                                    Archived fire extinguishers will appear here.
+                                                                <?php endif; ?>
+                                                            </small>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                            </tr>
                                         <?php endif; ?>
-                                    </div>
-                                    <small class="text-body-secondary">
-                                        <?php if ($search !== ''): ?>
-                                            Try another extinguisher code or location.
-                                        <?php else: ?>
-                                            Archived fire extinguishers will appear here.
-                                        <?php endif; ?>
-                                    </small>
-                                </div>
+                                    </tbody>
+                                </table>
                             </div>
-                        <?php endif; ?>
+                        </div>
                     </div>
 
                     <!-- PAGINATION -->
@@ -346,37 +338,37 @@ include './backend/controller/DropdownController.php';
 
                                             </li>
 
-                          <!-- Visible page numbers only; record paging and query parameters are unchanged. -->
-                          <?php
-                          if ($totalPages <= 5) {
-                            $visiblePageNumbers = $totalPages > 0 ? range(1, $totalPages) : [];
-                          } elseif ($page <= 3) {
-                            $visiblePageNumbers = [1, 2, 3, 4, $totalPages];
-                          } elseif ($page >= $totalPages - 2) {
-                            $visiblePageNumbers = [1, $totalPages - 3, $totalPages - 2, $totalPages - 1, $totalPages];
-                          } else {
-                            $visiblePageNumbers = [1, $page - 1, $page, $page + 1, $totalPages];
-                          }
-                          $lastRenderedPage = 0;
-                          ?>
+                                            <!-- Visible page numbers only; record paging and query parameters are unchanged. -->
+                                            <?php
+                                            if ($totalPages <= 5) {
+                                                $visiblePageNumbers = $totalPages > 0 ? range(1, $totalPages) : [];
+                                            } elseif ($page <= 3) {
+                                                $visiblePageNumbers = [1, 2, 3, 4, $totalPages];
+                                            } elseif ($page >= $totalPages - 2) {
+                                                $visiblePageNumbers = [1, $totalPages - 3, $totalPages - 2, $totalPages - 1, $totalPages];
+                                            } else {
+                                                $visiblePageNumbers = [1, $page - 1, $page, $page + 1, $totalPages];
+                                            }
+                                            $lastRenderedPage = 0;
+                                            ?>
 
-                          <?php foreach ($visiblePageNumbers as $pageNumber): ?>
-                            <?php if ($lastRenderedPage > 0 && $pageNumber > $lastRenderedPage + 1): ?>
-                              <li class="page-item disabled fe-page-gap" aria-hidden="true">
-                                <span class="page-link">&hellip;</span>
-                              </li>
-                            <?php endif; ?>
+                                            <?php foreach ($visiblePageNumbers as $pageNumber): ?>
+                                                <?php if ($lastRenderedPage > 0 && $pageNumber > $lastRenderedPage + 1): ?>
+                                                    <li class="page-item disabled fe-page-gap" aria-hidden="true">
+                                                        <span class="page-link">&hellip;</span>
+                                                    </li>
+                                                <?php endif; ?>
 
-                            <li class="page-item <?= $pageNumber === (int) $page ? 'active' : '' ?>">
-                              <a
-                                class="page-link"
-                                href="archived-extinguisher.php?page=<?= $pageNumber ?><?= $paginationQuery !== '' ? '&' . htmlspecialchars($paginationQuery, ENT_QUOTES, 'UTF-8') : '' ?>"
-                                <?= $pageNumber === (int) $page ? 'aria-current="page"' : '' ?>>
-                                <?= $pageNumber ?>
-                              </a>
-                            </li>
-                            <?php $lastRenderedPage = $pageNumber; ?>
-                          <?php endforeach; ?>
+                                                <li class="page-item <?= $pageNumber === (int) $page ? 'active' : '' ?>">
+                                                    <a
+                                                        class="page-link"
+                                                        href="archived-extinguisher.php?page=<?= $pageNumber ?><?= $paginationQuery !== '' ? '&' . htmlspecialchars($paginationQuery, ENT_QUOTES, 'UTF-8') : '' ?>"
+                                                        <?= $pageNumber === (int) $page ? 'aria-current="page"' : '' ?>>
+                                                        <?= $pageNumber ?>
+                                                    </a>
+                                                </li>
+                                                <?php $lastRenderedPage = $pageNumber; ?>
+                                            <?php endforeach; ?>
 
                                             <!-- Next -->
                                             <li class="page-item <?= ($page >= $totalPages) ? 'disabled' : '' ?>">

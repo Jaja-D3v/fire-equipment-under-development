@@ -24,7 +24,7 @@ $branchDropdown = getAllDropdownBranches();
 
   <!-- Scoped inventory presentation; shared navigation and modals keep their styles. -->
   <style>
-   
+
   </style>
 
   <?php include 'partials/side-nav.php'; ?>
@@ -75,138 +75,138 @@ $branchDropdown = getAllDropdownBranches();
             <div class="fe-ios-filters p-3 mb-3">
               <div class="row g-2 align-items-end">
 
-              <!-- Condition -->
-              <div class="col-12 col-sm-6 col-xl">
-                <label for="conditionFilter">Condition</label>
-                <div>
-
-                  <select
-                    id="conditionFilter"
-                    class="form-select"
-                    aria-label="Filter by condition">
-
-                    <option value="all"
-                      <?= ($_GET['condition'] ?? 'all') === 'all'
-                        ? 'selected'
-                        : '' ?>>
-                      All Conditions
-                    </option>
-
-                    <option value="Good"
-                      <?= ($_GET['condition'] ?? '') === 'Good'
-                        ? 'selected'
-                        : '' ?>>
-                      Good Condition
-                    </option>
-
-                    <option value="No Good"
-                      <?= ($_GET['condition'] ?? '') === 'No Good'
-                        ? 'selected'
-                        : '' ?>>
-                      No Good
-                    </option>
-
-                  </select>
-                </div>
-              </div>
-
-              <!-- Placement -->
-              <div class="col-12 col-sm-6 col-xl">
-                <label for="placementTypeFilter">Placement</label>
-                <div>
-
-                  <select
-                    id="placementTypeFilter"
-                    class="form-select" aria-label="Filter by placement">
-
-                    <option value="all"
-                      <?= ($_GET['placement'] ?? 'all') === 'all'
-                        ? 'selected'
-                        : '' ?>>
-                      All Placement Types
-                    </option>
-
-                    <option value="installed"
-                      <?= ($_GET['placement'] ?? '') === 'installed'
-                        ? 'selected'
-                        : '' ?>>
-                      Installed
-                    </option>
-
-                    <option value="spare"
-                      <?= ($_GET['placement'] ?? '') === 'spare'
-                        ? 'selected'
-                        : '' ?>>
-                      Spare
-                    </option>
-
-                  </select>
-                </div>
-              </div>
-
-
-              <!-- Branch Filter - ADMIN ONLY -->
-              <?php if (in_array(strtolower(trim($_SESSION['Role'] ?? '')), ['admin', 'super admin'], true)): ?>
-
-                <?php
-                // Branch ng naka-login na Admin
-                $adminBranch = trim($_SESSION['Branch'] ?? '');
-                $selectedBranch = $_GET['branch'] ?? (strtolower(trim($_SESSION['Role'] ?? '')) === 'super admin' ? 'all' : $adminBranch);
-                if (empty($selectedBranch)) {
-                  $selectedBranch = 'all';
-                }
-                // Get all branches
-                $branches = getAllDropdownBranches();
-                ?>
-
+                <!-- Condition -->
                 <div class="col-12 col-sm-6 col-xl">
-                  <label for="branchFilter">Branch</label>
+                  <label for="conditionFilter">Condition</label>
+                  <div>
 
-                  <select
-                    class="form-select"
-                    id="branchFilter">
+                    <select
+                      id="conditionFilter"
+                      class="form-select"
+                      aria-label="Filter by condition">
 
-                    <!-- All Branches -->
-                    <option
-                      value="all"
-                      <?= $selectedBranch === 'all' ? 'selected' : '' ?>>
-                      All Branches
-                    </option>
+                      <option value="all"
+                        <?= ($_GET['condition'] ?? 'all') === 'all'
+                          ? 'selected'
+                          : '' ?>>
+                        All Conditions
+                      </option>
 
-                    <?php if (!empty($branches)): ?>
+                      <option value="Good"
+                        <?= ($_GET['condition'] ?? '') === 'Good'
+                          ? 'selected'
+                          : '' ?>>
+                        Good Condition
+                      </option>
 
-                      <?php foreach ($branches as $branch): ?>
+                      <option value="No Good"
+                        <?= ($_GET['condition'] ?? '') === 'No Good'
+                          ? 'selected'
+                          : '' ?>>
+                        No Good
+                      </option>
 
-                        <option
-                          value="<?= htmlspecialchars($branch['value']) ?>"
-                          <?= $selectedBranch === $branch['value'] ? 'selected' : '' ?>>
-                          <?= htmlspecialchars($branch['value']) ?>
-                        </option>
-
-                      <?php endforeach; ?>
-
-                    <?php endif; ?>
-                  </select>
-                </div>
-              <?php endif; ?>
-
-              <!-- Search -->
-              <div class="col-12 col-sm-6 col-xl-4">
-                <label for="fireExtinguisherSearchInput">Search equipment</label>
-                <div class="input-group">
-                  <input
-                    type="text"
-                    id="fireExtinguisherSearchInput"
-                    class="form-control"
-                    placeholder="Search location or code..."
-                    value="<?= htmlspecialchars( $_GET['search'] ?? '', ENT_QUOTES, 'UTF-8' ) ?>">
-
-                  <button id="searchFireExtinguisherBtn" class="btn btn-primary" type="button">
-                    Search
-                  </button>
+                    </select>
+                  </div>
                 </div>
 
-              </div>
+                <!-- Placement -->
+                <div class="col-12 col-sm-6 col-xl">
+                  <label for="placementTypeFilter">Placement</label>
+                  <div>
+
+                    <select
+                      id="placementTypeFilter"
+                      class="form-select" aria-label="Filter by placement">
+
+                      <option value="all"
+                        <?= ($_GET['placement'] ?? 'all') === 'all'
+                          ? 'selected'
+                          : '' ?>>
+                        All Placement Types
+                      </option>
+
+                      <option value="installed"
+                        <?= ($_GET['placement'] ?? '') === 'installed'
+                          ? 'selected'
+                          : '' ?>>
+                        Installed
+                      </option>
+
+                      <option value="spare"
+                        <?= ($_GET['placement'] ?? '') === 'spare'
+                          ? 'selected'
+                          : '' ?>>
+                        Spare
+                      </option>
+
+                    </select>
+                  </div>
+                </div>
+
+
+                <!-- Branch Filter - ADMIN ONLY -->
+                <?php if (in_array(strtolower(trim($_SESSION['Role'] ?? '')), ['admin', 'super admin'], true)): ?>
+
+                  <?php
+                  // Branch ng naka-login na Admin
+                  $adminBranch = trim($_SESSION['Branch'] ?? '');
+                  $selectedBranch = $_GET['branch'] ?? (strtolower(trim($_SESSION['Role'] ?? '')) === 'super admin' ? 'all' : $adminBranch);
+                  if (empty($selectedBranch)) {
+                    $selectedBranch = 'all';
+                  }
+                  // Get all branches
+                  $branches = getAllDropdownBranches();
+                  ?>
+
+                  <div class="col-12 col-sm-6 col-xl">
+                    <label for="branchFilter">Branch</label>
+
+                    <select
+                      class="form-select"
+                      id="branchFilter">
+
+                      <!-- All Branches -->
+                      <option
+                        value="all"
+                        <?= $selectedBranch === 'all' ? 'selected' : '' ?>>
+                        All Branches
+                      </option>
+
+                      <?php if (!empty($branches)): ?>
+
+                        <?php foreach ($branches as $branch): ?>
+
+                          <option
+                            value="<?= htmlspecialchars($branch['value']) ?>"
+                            <?= $selectedBranch === $branch['value'] ? 'selected' : '' ?>>
+                            <?= htmlspecialchars($branch['value']) ?>
+                          </option>
+
+                        <?php endforeach; ?>
+
+                      <?php endif; ?>
+                    </select>
+                  </div>
+                <?php endif; ?>
+
+                <!-- Search -->
+                <div class="col-12 col-sm-6 col-xl-4">
+                  <label for="fireExtinguisherSearchInput">Search equipment</label>
+                  <div class="input-group">
+                    <input
+                      type="text"
+                      id="fireExtinguisherSearchInput"
+                      class="form-control"
+                      placeholder="Search location or code..."
+                      value="<?= htmlspecialchars($_GET['search'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+
+                    <button id="searchFireExtinguisherBtn" class="btn btn-primary" type="button">
+                      Search
+                    </button>
+                  </div>
+
+                </div>
               </div>
             </div>
             <?php
@@ -261,117 +261,90 @@ $branchDropdown = getAllDropdownBranches();
             ?>
 
             <div id="inventoryResults">
-              <!-- Content here -->
-              <?php foreach ($info as $data): ?>
+              <div class="inspection-table-card fe-extinguisher-table-card mt-1">
+                <div class="table-responsive">
+                  <table class="inspection-table w-100">
+                    <thead>
+                      <tr>
+                        <th class="px-3 py-3 small text-secondary text-uppercase text-nowrap">Extinguisher Code</th>
+                        <th class="py-3 small text-secondary text-uppercase">Location</th>
+                        <th class="py-3 small text-secondary text-uppercase">Branch</th>
+                        <th class="py-3 small text-secondary text-uppercase text-nowrap">Last Inspected</th>
+                        <th class="py-3 small text-secondary text-uppercase">Status</th>
+                        <th class="px-3 py-3 small text-secondary text-uppercase text-end">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <?php foreach ($info as $data): ?>
 
-                <?php
-                $condition = $data['condition_status'];
+                        <?php
+                        $condition = $data['condition_status'];
 
-                if ($condition === 'Good') {
-                  $badgeClass = 'bg-success-subtle text-success';
-                  $statusIcon = 'bi-check-circle-fill';
-                } else {
-                  $badgeClass = 'bg-danger-subtle text-danger';
-                  $statusIcon = 'bi-exclamation-circle-fill';
-                }
+                        if ($condition === 'Good') {
+                          $badgeClass = 'bg-success-subtle text-success';
+                          $statusIcon = 'bi-check-circle-fill';
+                        } else {
+                          $badgeClass = 'bg-danger-subtle text-danger';
+                          $statusIcon = 'bi-exclamation-circle-fill';
+                        }
 
-                // ___expiration and running days
-                $expirationBadge = null;
-                $expirationBadgeClass = '';
-                $expirationIcon = '';
+                        // ___expiration and running days
+                        $expirationBadge = null;
+                        $expirationBadgeClass = '';
+                        $expirationIcon = '';
 
-                if (!empty($data['expiration_date'])) {
+                        if (!empty($data['expiration_date'])) {
 
-                  $today = new DateTime('today');
-                  $expirationDate = new DateTime($data['expiration_date']);
+                          $today = new DateTime('today');
+                          $expirationDate = new DateTime($data['expiration_date']);
 
-                  // Two months from today
-                  $twoMonthsFromNow = (clone $today)->modify('+2 months');
+                          // Two months from today
+                          $twoMonthsFromNow = (clone $today)->modify('+2 months');
 
-                  if ($expirationDate < $today) {
+                          if ($expirationDate < $today) {
 
-                    // Already expired
-                    $expiredDays = $today->diff($expirationDate)->days;
+                            // Already expired
+                            $expiredDays = $today->diff($expirationDate)->days;
 
-                    $expirationBadge = "Expired {$expiredDays} day(s) ago";
-                    $expirationBadgeClass = 'bg-danger-subtle text-danger';
-                    $expirationIcon = 'bi-exclamation-triangle-fill';
-                  } elseif ($expirationDate <= $twoMonthsFromNow) {
+                            $expirationBadge = "Expired {$expiredDays} day(s) ago";
+                            $expirationBadgeClass = 'bg-danger-subtle text-danger';
+                            $expirationIcon = 'bi-exclamation-triangle-fill';
+                          } elseif ($expirationDate <= $twoMonthsFromNow) {
 
-                    // Within 2 months before expiration
-                    $remainingDays = $today->diff($expirationDate)->days;
+                            // Within 2 months before expiration
+                            $remainingDays = $today->diff($expirationDate)->days;
 
-                    $expirationBadge = "Expires in {$remainingDays} days";
-                    $expirationBadgeClass = 'bg-warning-subtle text-warning-emphasis';
-                    $expirationIcon = 'bi-hourglass-split';
-                  }
-                }
-                ?>
+                            $expirationBadge = "Expires in {$remainingDays} days";
+                            $expirationBadgeClass = 'bg-warning-subtle text-warning-emphasis';
+                            $expirationIcon = 'bi-hourglass-split';
+                          }
+                        }
+                        ?>
 
-                <div class="card fe-ios-record mb-2 extinguisher-card" data-placement="<?= htmlspecialchars($data['placement'] ?? '') ?>">
-                  <div class="card-body p-3">
-                    <div class="row gx-3 gy-2 align-items-center">
-                      <div class="col-9 col-sm-10 col-md-5 col-xl-3 order-0">
-                        <div class="d-flex align-items-center">
-                          <div class="fe-ios-icon d-flex align-items-center justify-content-center flex-shrink-0 me-2">
-                            <i class="fa-solid fa-fire-extinguisher" aria-hidden="true"></i>
-                          </div>
-                          <div class="fe-ios-identity">
-                            <div class="fe-ios-name">Fire Extinguisher</div>
-                            <div class="extinguisher-code"><?= htmlspecialchars($data['extinguisher_code']) ?></div>
-                          </div>
-                        </div>
-                      </div>
-                      <div class="col-3 col-sm-2 col-md-1 col-xl-1 order-1 order-md-2 order-xl-5 text-end">
-                        <button type="button"
-                          class="btn btn-outline-primary fe-ios-action view-extinguisher-btn d-inline-flex align-items-center justify-content-center"
-                          data-id="<?= htmlspecialchars($data['extinguisher_id']) ?>"
-                          data-bs-toggle="modal" data-bs-target="#viewFireExtinguisherModal"
-                          aria-label="View details for <?= htmlspecialchars($data['extinguisher_code']) ?>" title="View details">
-                          <i class="bi bi-chevron-right" aria-hidden="true"></i>
-                        </button>
-                      </div>
-                      <div class="col-12 col-md-6 col-xl-2 order-2 order-md-1 order-xl-4">
-                        <div class="d-flex flex-wrap justify-content-md-end justify-content-xl-start align-items-center gap-1">
-                          <span class="badge <?= $badgeClass ?> rounded-pill">
-                            <i class="bi <?= $statusIcon ?> me-1" aria-hidden="true"></i>
-                            <?= htmlspecialchars($condition) ?>
-                          </span>
-                          <?php if ($expirationBadge !== null): ?>
-                            <span class="badge <?= $expirationBadgeClass ?> rounded-pill">
-                              <i class="bi <?= $expirationIcon ?> me-1" aria-hidden="true"></i>
-                              <?= htmlspecialchars($expirationBadge) ?>
-                            </span>
-                          <?php endif; ?>
-                        </div>
-                      </div>
-                      <div class="col-12 col-sm-4 col-xl-2 order-3 order-xl-1">
-                        <div class="fe-ios-label">Location</div>
-                        <div class="fe-ios-value extinguisher-location"
-                          title="<?= htmlspecialchars($data['location']) ?>"><?= htmlspecialchars($data['location']) ?></div>
-                      </div>
-                      <div class="col-6 col-sm-4 col-xl-2 order-4 order-xl-2">
-                        <div class="fe-ios-label">Branch</div>
-                        <div class="fe-ios-value"
-                          title="<?= htmlspecialchars($data['branch']) ?>"><?= htmlspecialchars($data['branch']) ?></div>
-                      </div>
-                      <div class="col-6 col-sm-4 col-xl-2 order-5 order-xl-3">
-                        <div class="fe-ios-label">Last Inspected</div>
-                        <div class="fe-ios-value" title="<?= !empty($data['last_date_inspected']) ? htmlspecialchars($data['last_date_inspected']) : 'Not inspected' ?>">
+                        <tr class="extinguisher-card" data-placement="<?= htmlspecialchars($data['placement'] ?? '') ?>">
+                          <td class="px-3 fw-semibold text-primary small text-nowrap"><i class="fa-solid fa-fire-extinguisher me-2" aria-hidden="true"></i><span class="extinguisher-code"><?= htmlspecialchars($data['extinguisher_code']) ?></span></td>
+                          <td class="small extinguisher-location" title="<?= htmlspecialchars($data['location']) ?>"><?= htmlspecialchars($data['location']) ?></td>
+                          <td class="small" title="<?= htmlspecialchars($data['branch']) ?>"><?= htmlspecialchars($data['branch']) ?></td>
+                          <td class="small text-nowrap" title="<?= !empty($data['last_date_inspected']) ? htmlspecialchars($data['last_date_inspected']) : 'Not inspected' ?>"><?php if (!empty($data['last_date_inspected'])): ?><?= htmlspecialchars(date('M d, Y', strtotime($data['last_date_inspected']))) ?><?php else: ?>N/A<?php endif; ?></td>
+                          <td class="small">
+                            <div class="d-flex flex-wrap align-items-center gap-1"><span class="badge <?= $badgeClass ?> rounded-pill"><i class="bi <?= $statusIcon ?> me-1" aria-hidden="true"></i><?= htmlspecialchars($condition) ?></span><?php if ($expirationBadge !== null): ?><span class="badge <?= $expirationBadgeClass ?> rounded-pill"><i class="bi <?= $expirationIcon ?> me-1" aria-hidden="true"></i><?= htmlspecialchars($expirationBadge) ?></span><?php endif; ?></div>
+                          </td>
+                          <td class="px-3 text-end">
+                            <button type="button"
+                              class="btn btn-primary btn-sm view-extinguisher-btn text-nowrap"
+                              data-id="<?= htmlspecialchars($data['extinguisher_id']) ?>"
+                              data-bs-toggle="modal" data-bs-target="#viewFireExtinguisherModal"
+                              aria-label="View details for <?= htmlspecialchars($data['extinguisher_code']) ?>" title="View details">
+                              View Details <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
+                            </button>
+                          </td>
+                        </tr>
 
-                              <?php if (!empty($data['last_date_inspected'])): ?>
-                                <?= htmlspecialchars( date( 'M d, Y', strtotime($data['last_date_inspected']) ) ) ?>
-
-                              <?php else: ?>
-                                N/A
-                              <?php endif; ?>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+                      <?php endforeach; ?>
+                    </tbody>
+                  </table>
                 </div>
-
-              <?php endforeach; ?>
+              </div>
 
 
               <!-- PAGINATION -->
