@@ -199,27 +199,9 @@ $checklistColumns = array('J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S');
 $rowNumber = 4;
 
 foreach ($rows as $row) {
-    $checks = array(
-        $row['is_seal_ok'],
-        $row['is_pin_ok'],
-        $row['is_pressure_ok'],
-        $row['is_hose_ok'],
-        $row['is_nozzle_ok'],
-        $row['is_belt_ok'],
-        $row['is_cylinder_body_ok'],
-        $row['is_demarcation_line_ok'],
-        $row['is_signage_ok'],
-        $row['is_cleaning_of_unit_ok']
-    );
-
-    $allGood = true;
-
-    foreach ($checks as $value) {
-        if ($value === null || $value === '' || (int) $value !== 1) {
-            $allGood = false;
-            break;
-        }
-    }
+    $conditionStatus = ((string) $row['status'] === '1')
+        ? 'Good'
+        : 'Not Good';
 
     $data = array(
         $row['extinguisher_code'],
@@ -241,7 +223,7 @@ foreach ($rows as $row) {
         formatChecklistValue($row['is_demarcation_line_ok']),
         formatChecklistValue($row['is_signage_ok']),
         formatChecklistValue($row['is_cleaning_of_unit_ok']),
-        $allGood ? 'Good' : 'Not Good',
+        $conditionStatus,
         $row['evaluation_status'],
         $row['branch'],
         $row['inspected_by'],
@@ -270,13 +252,13 @@ foreach ($rows as $row) {
         'fill' => array(
             'fillType' => Fill::FILL_SOLID,
             'startColor' => array(
-                'rgb' => $allGood ? 'E2F0D9' : 'FCE4D6'
+                'rgb' => $conditionStatus === 'Good' ? 'E2F0D9' : 'FCE4D6'
             )
         ),
         'font' => array(
             'bold' => true,
             'color' => array(
-                'rgb' => $allGood ? '38761D' : 'C00000'
+                'rgb' => $conditionStatus === 'Good' ? '38761D' : 'C00000'
             )
         )
     ));
@@ -300,7 +282,7 @@ foreach ($rows as $row) {
         if ($value === '✔') {
             $color = '008000';
         } elseif ($value === '✘') {
-            $color = '0070C0';
+            $color = 'C00000';
         } else {
             continue;
         }

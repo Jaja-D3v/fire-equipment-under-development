@@ -24,6 +24,20 @@ if (empty($ids)) {
 // Retrieve approved inspection records through the controller layer.
 $inspections = getApprovedInspectionReportsController($ids);
 
+usort($inspections, function ($left, $right) {
+    $leftCode = (string) ($left['extinguisher_code'] ?? '');
+    $rightCode = (string) ($right['extinguisher_code'] ?? '');
+
+    preg_match('/(\d+)(?!.*\d)/', $leftCode, $leftNumber);
+    preg_match('/(\d+)(?!.*\d)/', $rightCode, $rightNumber);
+
+    $numberComparison = ((int) ($leftNumber[1] ?? 0)) <=> ((int) ($rightNumber[1] ?? 0));
+
+    return $numberComparison !== 0
+        ? $numberComparison
+        : strnatcasecmp($leftCode, $rightCode);
+});
+
 $branch = 'All Branches';
 
 if (!empty($inspections)) {
@@ -53,7 +67,7 @@ $pdf = new TCPDF(
 
     'L',
     'mm',
-    'A4',
+    'A3',
     true,
     'UTF-8',
     false
@@ -95,7 +109,7 @@ $pdf->SetAutoPageBreak(
     false
 );
 
-$pdf->AddPage('L', 'A4');
+$pdf->AddPage('L', 'A3');
 
 // Define report assets.
 $companyLogo = __DIR__ . '/../assets/img/KPPI-LOGO.webp';
@@ -253,28 +267,29 @@ $approvedBy = implode("
 
 // Define the report table column widths.
 $width = [
-    'no'          => 15,
-    'location'    => 25,
+    'no'          => 18,
+    'location'    => 38,
 
-    'capacity'    => 13,
-    'type'        => 13,
-    'class'       => 13,
+    'capacity'    => 16,
+    'type'        => 16,
+    'class'       => 16,
 
-    'seal'        => 12,
-    'pin'         => 12,
-    'pressure'    => 12,
-    'hose'        => 12,
-    'nozzle'      => 12,
-    'belt'        => 12,
-    'cylinder'    => 12,
-    'demarcation' => 12,
-    'signage'     => 12,
-    'cleaning'    => 12,
+    'seal'        => 13,
+    'pin'         => 13,
+    'pressure'    => 13,
+    'hose'        => 13,
+    'nozzle'      => 13,
+    'belt'        => 13,
+    'cylinder'    => 13,
+    'demarcation' => 13,
+    'signage'     => 13,
+    'cleaning'    => 13,
 
-    'comments'    => 30,
-    'status'      => 12,
-    'action'      => 19,
-    'target'      => 20
+    'comments'     => 40,
+    'status'       => 16,
+    'action'       => 34,
+    'target'       => 34,
+    'inspected_by' => 40
 ];
 
 // Render the report title, logos, and inspection information.
@@ -427,7 +442,7 @@ function drawReportHeader(
     );
 
     $pdf->SetXY(
-        $titleX,
+        $titleX + 100,
         $titleY
     );
 
@@ -447,7 +462,7 @@ function drawReportHeader(
     );
 
     $pdf->SetXY(
-        $titleX,
+        $titleX + 100,
         $titleY + 7
     );
 
@@ -464,7 +479,7 @@ function drawReportHeader(
 
         $pdf->Image(
             $ertLogo,
-            $ertX,
+            $ertX + 150,
             $ertY,
             $ertW,
             $ertH,
@@ -574,11 +589,6 @@ function drawReportHeader(
             ''
         ],
 
-        [
-            'Inspected by',
-            $inspectedBy,
-            '(ERT)'
-        ],
 
         [
             'Verified & Approved by',
@@ -591,7 +601,7 @@ function drawReportHeader(
     foreach ($infoItems as $i => $item) {
 
         $x = $infoX + (
-            $i * $infoColW
+            $i * $infoColW + 161.4
         );
 
         $pdf->SetFillColor(
@@ -967,11 +977,12 @@ of unit" => 'cleaning'
     $rightHeaders = [
         'Comments' => 'comments',
         "Status
-(\"√\" or
+(\"✓\" or
 \"X\")" => 'status',
         'Action Taken' => 'action',
         "Target Date of
-Implementation" => 'target'
+Implementation" => 'target',
+        'Inspected By' => 'inspected_by'
     ];
 
     $rx = $cx;
@@ -1176,11 +1187,11 @@ function drawInspectionRow(
 
         if ($value === null || $value === '') {
 
-            $symbol = '';
+            $symbol = 'N/A';
         } else {
 
             $symbol = ((int) $value === 1)
-                ? '√'
+                ? '✓'
                 : 'X';
         }
 
@@ -1284,7 +1295,7 @@ function drawInspectionRow(
         )
     ) {
 
-        $statusSymbol = '√';
+        $statusSymbol = '✓';
     } elseif (
         in_array(
             $status,
@@ -1391,6 +1402,61 @@ function drawInspectionRow(
         0,
         'C'
     );
+
+    $x += $width['target'];
+
+    $inspectedBy = $data['inspected_by'] ?? '';
+
+    $pdf->Rect(
+        $x,
+        $y,
+        $width['inspected_by'],
+        $rowHeight
+    );
+
+    $textWidth = $width['inspected_by'] - 2;
+
+    if ($pdf->GetStringWidth($inspectedBy) <= $textWidth) {
+
+        $pdf->SetXY(
+            $x + 1,
+            $y
+        );
+
+        $pdf->Cell(
+            $textWidth,
+            $rowHeight,
+            $inspectedBy,
+            0,
+            0,
+            'C'
+        );
+    } else {
+
+        $pdf->SetXY(
+            $x + 1,
+            $y
+        );
+
+        $pdf->MultiCell(
+            $textWidth,
+            4,
+            $inspectedBy,
+            0,
+            'L',
+            false,
+            0,
+            $x + 1,
+            $y,
+            true,
+            0,
+            false,
+            true,
+            $rowHeight,
+            'M',
+            true
+        );
+    }
 }
 
 drawReportHeader(
@@ -1417,14 +1483,14 @@ $dataY = drawTableHeader(
 // Configure row dimensions and pagination.
 $rowHeight = 14;
 $no = 1;
-$rowsPerPage = 11;
+$rowsPerPage = 16;
 $rowCount = 0;
 
 foreach ($inspections as $data) {
 
     if ($rowCount >= $rowsPerPage) {
 
-        $pdf->AddPage('L', 'A4');
+        $pdf->AddPage('L', 'A3');
 
         drawReportHeader(
             $pdf,
@@ -1468,7 +1534,7 @@ foreach ($inspections as $data) {
 
 if (($dataY + 15) > (297 - $marginBottom)) {
 
-    $pdf->AddPage('L', 'A4');
+    $pdf->AddPage('L', 'A3');
 
     drawReportHeader(
         $pdf,
