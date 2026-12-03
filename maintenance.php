@@ -241,6 +241,116 @@ foreach ($requiredStockBranches as $requiredStockBranch) {
                     margin-top: 16px !important
                 }
 
+                /* Daily Inspection parameter maintenance */
+                #maintenance-category-daily_parameters .daily-parameter-card,
+                #maintenance-category-daily_parameters .daily-checklist-panel {
+                    border-color: #dce8f8 !important;
+                    box-shadow: 0 8px 24px rgba(31, 74, 125, .07) !important
+                }
+
+                #maintenance-category-daily_parameters .daily-parameter-header,
+                #maintenance-category-daily_parameters .daily-checklist-header {
+                    display: flex;
+                    align-items: flex-start;
+                    justify-content: space-between;
+                    gap: 18px;
+                    margin-bottom: 20px
+                }
+
+                #maintenance-category-daily_parameters .daily-section-eyebrow {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 6px;
+                    margin-bottom: 6px;
+                    color: #1677ff;
+                    font-size: .72rem;
+                    font-weight: 700;
+                    letter-spacing: .06em;
+                    text-transform: uppercase
+                }
+
+                #maintenance-category-daily_parameters .daily-parameter-header h5,
+                #maintenance-category-daily_parameters .daily-checklist-title {
+                    color: #17233c;
+                    font-weight: 700
+                }
+
+                #maintenance-category-daily_parameters .daily-primary-action,
+                #maintenance-category-daily_parameters .daily-checklist-actions .btn { white-space: nowrap }
+
+                #maintenance-category-daily_parameters .daily-parameter-filters .form-control,
+                #maintenance-category-daily_parameters .daily-parameter-filters .form-select,
+                #maintenance-category-daily_parameters .daily-parameter-filters .input-group-text,
+                .daily-maintenance-modal .form-control,
+                .daily-maintenance-modal .form-select {
+                    border-color: #dfe7f2;
+                    border-radius: 12px;
+                    min-height: 42px
+                }
+
+                #maintenance-category-daily_parameters .daily-parameter-filters .input-group-text {
+                    border-right: 0;
+                    border-radius: 12px 0 0 12px;
+                    background: #f8fbff;
+                    color: #6b85a8
+                }
+
+                #maintenance-category-daily_parameters .daily-parameter-filters .input-group .form-control {
+                    border-left: 0;
+                    border-radius: 0 12px 12px 0
+                }
+
+                #maintenance-category-daily_parameters .form-control:focus,
+                #maintenance-category-daily_parameters .form-select:focus,
+                #maintenance-category-daily_parameters .daily-parameter-row:focus-visible,
+                .daily-maintenance-modal .form-control:focus,
+                .daily-maintenance-modal .form-select:focus {
+                    border-color: #7db2ff;
+                    box-shadow: 0 0 0 3px rgba(22, 119, 255, .16);
+                    outline: 0
+                }
+
+                #maintenance-category-daily_parameters .daily-parameter-hint { color: #71809a; font-size: .86rem }
+
+                #maintenance-category-daily_parameters .daily-parameter-table-wrap,
+                #maintenance-category-daily_parameters .daily-checklist-table-wrap {
+                    border: 1px solid #e6edf6;
+                    border-radius: 12px
+                }
+
+                #maintenance-category-daily_parameters .daily-parameter-row {
+                    cursor: pointer;
+                    transition: background-color .18s ease, box-shadow .18s ease, transform .18s ease
+                }
+
+                #maintenance-category-daily_parameters .daily-parameter-row:hover {
+                    background: #f4f8ff;
+                    box-shadow: inset 3px 0 0 #5b9cff, 0 3px 10px rgba(49, 104, 177, .08);
+                    transform: translateY(-1px)
+                }
+
+                #maintenance-category-daily_parameters .daily-parameter-row.is-selected {
+                    background: #eaf3ff;
+                    box-shadow: inset 4px 0 0 #1677ff
+                }
+
+                #maintenance-category-daily_parameters .daily-parameter-row td:first-child { color: #1e3150; font-weight: 700 }
+                #maintenance-category-daily_parameters .daily-open-prompt { display: block; margin-top: 2px; color: #5280bd; font-size: .76rem; font-weight: 600 }
+                #maintenance-category-daily_parameters .daily-row-actions { min-width: 96px }
+                #maintenance-category-daily_parameters .daily-row-chevron { margin-left: 10px; color: #7f96b5; transition: transform .18s ease, color .18s ease }
+                #maintenance-category-daily_parameters .daily-parameter-row:hover .daily-row-chevron,
+                #maintenance-category-daily_parameters .daily-parameter-row:focus-visible .daily-row-chevron { color: #1677ff; transform: translateX(3px) }
+
+                #maintenance-category-daily_parameters .daily-checklist-header > div:first-child { flex: 1 1 auto }
+                #maintenance-category-daily_parameters .daily-checklist-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px }
+                #maintenance-category-daily_parameters .daily-checklist-table td:nth-child(1) { color: #203553; font-weight: 700 }
+                #maintenance-category-daily_parameters .daily-checklist-table td:nth-child(2) { max-width: 520px; color: #52627a; line-height: 1.5; white-space: pre-wrap }
+
+                .daily-maintenance-modal { border: 0; border-radius: 16px; box-shadow: 0 18px 55px rgba(22, 48, 83, .18) }
+                .daily-maintenance-modal .modal-header,
+                .daily-maintenance-modal .modal-footer { border-color: #edf1f6 }
+                .daily-maintenance-modal .form-label { color: #334866; font-size: .88rem; font-weight: 650 }
+
                 @media(max-width:767.98px) {
                     .maintenance-category-panel>.card>.card-body {
                         padding: 14px 10px
@@ -275,6 +385,18 @@ foreach ($requiredStockBranches as $requiredStockBranch) {
                     .maintenance-panel {
                         padding: 14px 10px
                     }
+
+                    #maintenance-category-daily_parameters .daily-parameter-header,
+                    #maintenance-category-daily_parameters .daily-checklist-header { align-items: stretch; flex-direction: column }
+                    #maintenance-category-daily_parameters .daily-primary-action,
+                    #maintenance-category-daily_parameters .daily-checklist-actions .btn { width: 100% }
+                    #maintenance-category-daily_parameters .daily-checklist-actions { justify-content: stretch }
+                    #maintenance-category-daily_parameters .daily-parameter-table-wrap,
+                    #maintenance-category-daily_parameters .daily-checklist-table-wrap { border-left: 0; border-right: 0; border-radius: 0 }
+                }
+
+                @media (hover: none) {
+                    #maintenance-category-daily_parameters .daily-parameter-row:hover { box-shadow: none; transform: none }
                 }
 
                 .wrapper {
@@ -303,6 +425,7 @@ foreach ($requiredStockBranches as $requiredStockBranch) {
                     <button type="button" class="maintenance-tab" data-category-tab="fire_class" onclick="showMaintenanceCategory('fire_class')"><i class="bi bi-file-earmark-text"></i> Fire Class</button>
                     <button type="button" class="maintenance-tab" data-category-tab="capacity" onclick="showMaintenanceCategory('capacity')"><i class="bi bi-box-seam"></i> Capacity</button>
                     <button type="button" class="maintenance-tab" data-category-tab="required_stock" onclick="showMaintenanceCategory('required_stock')"><i class="bi bi-boxes"></i> Required Stock</button>
+                    <button type="button" class="maintenance-tab" data-category-tab="daily_parameters" onclick="showMaintenanceCategory('daily_parameters')"><i class="bi bi-clipboard2-check"></i> Daily Inspection</button>
                 </div>
                 <div class="container-fluid px-0" id="maintenance-options">
 
@@ -310,6 +433,9 @@ foreach ($requiredStockBranches as $requiredStockBranch) {
 
                         <div class="col-12 maintenance-category-panel d-none" id="maintenance-category-required_stock" data-category-panel="required_stock">
                             <?php include __DIR__ . '/partials/required-stock-management.php'; ?>
+                        </div>
+                        <div class="col-12 maintenance-category-panel d-none" id="maintenance-category-daily_parameters" data-category-panel="daily_parameters">
+                            <?php include __DIR__ . '/partials/daily-parameter-maintenance.php'; ?>
                         </div>
 
                         <!-- BRANCH -->
@@ -1051,9 +1177,25 @@ foreach ($requiredStockBranches as $requiredStockBranch) {
     </div>
 
     <script>
+        const maintenanceCategoryStorageKey = 'kp-safehub.maintenance.active-category';
+        const maintenanceCategories = ['branch', 'placement', 'type', 'fire_class', 'capacity', 'required_stock', 'daily_parameters'];
         let activeMaintenanceCategory = 'branch';
 
+        function isMaintenanceCategory(category) {
+            return maintenanceCategories.includes(category);
+        }
+
+        function savedMaintenanceCategory() {
+            try {
+                const category = window.sessionStorage.getItem(maintenanceCategoryStorageKey);
+                return isMaintenanceCategory(category) ? category : null;
+            } catch (error) {
+                return null;
+            }
+        }
+
         function showMaintenanceCategory(category, updateUrl = true) {
+            if (!isMaintenanceCategory(category)) category = 'branch';
             activeMaintenanceCategory = category;
             document.querySelectorAll('[data-category-panel]').forEach(panel => panel.classList.toggle('d-none', panel.dataset.categoryPanel !== category));
             const addButton = document.getElementById('maintenance-add-new');
@@ -1065,6 +1207,11 @@ foreach ($requiredStockBranches as $requiredStockBranch) {
             });
             document.querySelectorAll('.maintenance-active-tab').forEach(input => input.value = category);
             if (updateUrl) {
+                try {
+                    window.sessionStorage.setItem(maintenanceCategoryStorageKey, category);
+                } catch (error) {
+                    // Storage can be unavailable in private or restricted browser contexts.
+                }
                 const url = new URL(window.location.href);
                 url.searchParams.set('tab', category);
                 window.history.replaceState({}, '', url.pathname + url.search + url.hash);
@@ -1079,14 +1226,18 @@ foreach ($requiredStockBranches as $requiredStockBranch) {
             document.getElementById('addCategory').value = category;
         }
         const requestedMaintenanceCategory = <?php
-                                                $allowedCategories = ['branch', 'placement', 'type', 'fire_class', 'capacity', 'required_stock'];
+                                                $allowedCategories = ['branch', 'placement', 'type', 'fire_class', 'capacity', 'required_stock', 'daily_parameters'];
                                                 $requestedCategory = in_array($_GET['tab'] ?? '', $allowedCategories, true) ? $_GET['tab'] : 'branch';
                                                 if (!isset($_GET['tab'])) foreach ($allowedCategories as $categoryKey) {
                                                     if (isset($_GET[$categoryKey . '_search']) || isset($_GET[$categoryKey . '_page'])) $requestedCategory = $categoryKey;
                                                 }
                                                 echo json_encode($requestedCategory);
                                                 ?>;
-        showMaintenanceCategory(requestedMaintenanceCategory, false);
+        const maintenanceUrlCategory = new URL(window.location.href).searchParams.get('tab');
+        const initialMaintenanceCategory = isMaintenanceCategory(maintenanceUrlCategory)
+            ? maintenanceUrlCategory
+            : (savedMaintenanceCategory() || requestedMaintenanceCategory);
+        showMaintenanceCategory(initialMaintenanceCategory, false);
 
         document.querySelectorAll('.maintenance-category-panel form[method="GET"]').forEach(form => {
             form.addEventListener('submit', () => {
@@ -1137,6 +1288,9 @@ foreach ($requiredStockBranches as $requiredStockBranch) {
     <!-- CoreUI and necessary plugins-->
 
     <script src="vendors/@coreui/coreui/js/coreui.bundle.min.js"></script>
+
+    <!-- Daily parameter maintenance creates Bootstrap modals during startup. -->
+    <script src="js/daily-parameter-maintenance.js"></script>
 
     <script src="vendors/simplebar/js/simplebar.min.js"></script>
 
