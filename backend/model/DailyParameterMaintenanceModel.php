@@ -60,17 +60,51 @@ function dailyParameterMaintenanceParameter($parameterId)
     return $rows ? $rows[0] : false;
 }
 
-function dailyParameterMaintenanceSaveParameter($id, $parameter, $category, $branch, $location, $actor)
+function dailyParameterMaintenanceCodeExists($code, $excludeId = 0)
+{
+    $rows = dailyParameterMaintenanceRows('SELECT id FROM daily_parameter_tbl WHERE LOWER(TRIM(code)) = LOWER(?) AND id <> ? LIMIT 1', 'si', array(trim($code), $excludeId));
+    return !empty($rows);
+}
+
+function dailyParameterMaintenanceNextAvailableCode($excludeId = 0)
+{
+    $rows = dailyParameterMaintenanceRows("SELECT UPPER(TRIM(code)) AS code FROM daily_parameter_tbl WHERE code IS NOT NULL AND UPPER(TRIM(code)) REGEXP '^FP-[0-9]{3}$' AND id <> ?", 'i', array($excludeId));
+    $used = array();
+    foreach ($rows as $row) $used[$row['code']] = true;
+    for ($number = 1; $number <= 999; $number++) {
+        $code = 'FP-' . str_pad((string)$number, 3, '0', STR_PAD_LEFT);
+        if (!isset($used[$code])) return $code;
+    }
+    return false;
+}
+
+function dailyParameterMaintenanceCodeLockName($code)
+{
+    return 'daily_parameter_code_' . hash('sha256', strtolower(trim($code)));
+}
+
+function dailyParameterMaintenanceAcquireCodeLock($code)
+{
+    $rows = dailyParameterMaintenanceRows('SELECT GET_LOCK(?, 5) AS acquired', 's', array(dailyParameterMaintenanceCodeLockName($code)));
+    return !empty($rows) && (int)$rows[0]['acquired'] === 1;
+}
+
+function dailyParameterMaintenanceReleaseCodeLock($code)
+{
+    dailyParameterMaintenanceRows('SELECT RELEASE_LOCK(?) AS released', 's', array(dailyParameterMaintenanceCodeLockName($code)));
+}
+
+function dailyParameterMaintenanceSaveParameter($id, $code, $parameter, $category, $branch, $location, $actor)
 {
     global $conn;
     if ($id > 0) {
-        $sql = 'UPDATE daily_parameter_tbl SET parameter=?, category=?, branch=?, location=? WHERE id=?';
-        $types = 'ssssi';
-        $values = array($parameter, $category, $branch, $location, $id);
+        $sql = 'UPDATE daily_parameter_tbl SET code=?, parameter=?, category=?, branch=?, location=? WHERE id=?';
+        $types = 'sssssi';
+        $values = array($code, $parameter, $category, $branch, $location, $id);
     } else {
-        $sql = 'INSERT INTO daily_parameter_tbl (parameter,category,branch,location,added_by) VALUES (?,?,?,?,?)';
-        $types = 'sssss';
-        $values = array($parameter, $category, $branch, $location, $actor);
+        $sql = 'INSERT INTO daily_parameter_tbl (code,parameter,category,branch,location,added_by) VALUES (?,?,?,?,?,?)';
+        $types = 'ssssss';
+        $values = array($code, $parameter, $category, $branch, $location, $actor);
     }
     $stmt = mysqli_prepare($conn, $sql);
     mysqli_stmt_bind_param($stmt, $types, ...$values);
