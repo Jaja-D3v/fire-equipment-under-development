@@ -246,7 +246,7 @@ $approvedExportIdString = implode(',', $approvedExportIds);
                                                 <?php elseif ($record['equipment'] === 'Chemical Spill Kit'): ?>
                                                     <button type="button" class="inspection-view" data-inspection-id="<?= (int) $record['inspection_id'] ?>" data-status="<?= escapeTransactionsValue($recordStatus) ?>" onclick="viewChemicalSpillKitEvaluation(Number(this.dataset.inspectionId), this.dataset.status)"><i class="bi bi-eye"></i> View / Evaluate</button>
                                                 <?php else: ?>
-                                                    <button type="button" class="inspection-view" data-transaction-id="<?= (int) $record['transaction_id'] ?>" onclick="viewDailyInspectionReview(Number(this.dataset.transactionId))"><i class="bi bi-eye"></i> View</button>
+                                                    <button type="button" class="inspection-view" data-transaction-id="<?= (int) $record['transaction_id'] ?>" onclick="viewDailyInspectionReview(Number(this.dataset.transactionId))"><i class="bi bi-eye"></i> View / Evaluate</button>
                                                 <?php endif; ?>
                                             </td>
                                         </tr>

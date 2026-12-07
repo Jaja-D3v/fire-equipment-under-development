@@ -146,3 +146,85 @@ function dailyInspectionReview($transactionId, $role, $sessionBranch)
     $summary['items'] = $items;
     return $summary;
 }
+
+function dailyInspectionEvaluate($transactionId, $decision, $reviewer, $rejectionReason, $role, $sessionBranch)
+{
+    global $conn;
+
+    $transactionId = (int)$transactionId;
+    $decision = strtolower(trim((string)$decision));
+    $reviewer = trim((string)$reviewer);
+    $rejectionReason = trim((string)$rejectionReason);
+    $role = strtolower(trim((string)$role));
+    $sessionBranch = trim((string)$sessionBranch);
+
+    if ($transactionId <= 0 || $reviewer === '' || !in_array($role, array('admin', 'super admin'), true)) {
+        throw new RuntimeException('You are not allowed to evaluate this Daily Inspection.');
+    }
+    if (!in_array($decision, array('approved', 'rejected'), true)) {
+        throw new RuntimeException('Invalid Daily Inspection decision.');
+    }
+    if ($decision === 'rejected' && ($rejectionReason === '' || strlen($rejectionReason) > 1000 || preg_match('//u', $rejectionReason) !== 1)) {
+        throw new RuntimeException('A valid rejection reason is required.');
+    }
+
+    mysqli_begin_transaction($conn);
+    try {
+        $summarySql = 'SELECT t.category,t.branch,t.inspection_id,
+                              COALESCE(NULLIF(r.location, \'\'), c.location, \'\') AS location
+                       FROM transactions_tbl t
+                       LEFT JOIN daily_inspection_roster_tbl r ON r.transaction_id=t.transaction_id
+                       LEFT JOIN daily_parameter_tbl p ON p.id=t.parameter_id
+                       LEFT JOIN daily_inspection_category_tbl c ON c.category_id=p.category_id
+                       WHERE t.transaction_id=? AND t.transaction_type=\'daily_inspection\'
+                       LIMIT 1 FOR UPDATE';
+        $summaryStmt = mysqli_prepare($conn, $summarySql);
+        mysqli_stmt_bind_param($summaryStmt, 'i', $transactionId);
+        mysqli_stmt_execute($summaryStmt);
+        $summaryResult = mysqli_stmt_get_result($summaryStmt);
+        $summary = mysqli_fetch_assoc($summaryResult);
+        mysqli_free_result($summaryResult);
+        mysqli_stmt_close($summaryStmt);
+        if (!$summary) throw new RuntimeException('Daily Inspection not found.');
+        if ($role !== 'super admin' && strcasecmp($summary['branch'], $sessionBranch) !== 0) {
+            throw new RuntimeException('This branch is not authorized.');
+        }
+
+        $groupSql = 'SELECT t.transaction_id,t.status
+                     FROM transactions_tbl t
+                     LEFT JOIN daily_inspection_roster_tbl r ON r.transaction_id=t.transaction_id
+                     LEFT JOIN daily_parameter_tbl p ON p.id=t.parameter_id
+                     LEFT JOIN daily_inspection_category_tbl c ON c.category_id=p.category_id
+                     WHERE t.transaction_type=\'daily_inspection\'
+                       AND t.branch=? AND t.category=? AND t.inspection_id=?
+                       AND COALESCE(NULLIF(r.location, \'\'), c.location, \'\')=?
+                     FOR UPDATE';
+        $groupStmt = mysqli_prepare($conn, $groupSql);
+        mysqli_stmt_bind_param($groupStmt, 'ssis', $summary['branch'], $summary['category'], $summary['inspection_id'], $summary['location']);
+        mysqli_stmt_execute($groupStmt);
+        $groupResult = mysqli_stmt_get_result($groupStmt);
+        $transactionIds = array();
+        while ($row = mysqli_fetch_assoc($groupResult)) {
+            if (strtolower((string)$row['status']) !== 'pending') throw new RuntimeException('This Daily Inspection has already been evaluated.');
+            $transactionIds[] = (int)$row['transaction_id'];
+        }
+        mysqli_free_result($groupResult);
+        mysqli_stmt_close($groupStmt);
+        if (!$transactionIds) throw new RuntimeException('Daily Inspection not found.');
+
+        $status = ucfirst($decision);
+        $storedReason = $decision === 'rejected' ? $rejectionReason : null;
+        $updateStmt = mysqli_prepare($conn, "UPDATE transactions_tbl SET status=?,reviewed_by=?,reviewed_at=NOW(),rejection_reason=? WHERE transaction_id=? AND transaction_type='daily_inspection' AND status='pending'");
+        foreach ($transactionIds as $groupTransactionId) {
+            mysqli_stmt_bind_param($updateStmt, 'sssi', $status, $reviewer, $storedReason, $groupTransactionId);
+            mysqli_stmt_execute($updateStmt);
+            if (mysqli_stmt_affected_rows($updateStmt) !== 1) throw new RuntimeException('This Daily Inspection has already been evaluated.');
+        }
+        mysqli_stmt_close($updateStmt);
+        mysqli_commit($conn);
+        return array('decision' => $status, 'transactions' => count($transactionIds));
+    } catch (Throwable $error) {
+        mysqli_rollback($conn);
+        throw $error;
+    }
+}
