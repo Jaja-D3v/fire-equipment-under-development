@@ -1295,11 +1295,19 @@ include_once 'notification/inspect_fe_success.php';
 
     </div>
   </div>
+  <?php include 'partials/daily-inspection-checklist-modal.php'; ?>
+  <?php include 'notification/daily_inspection_success.php'; ?>
   <?php include 'partials/footer.php'; ?>
   </div>
   <!-- CoreUI and necessary plugins-->
   <script src="vendors/@coreui/coreui/js/coreui.bundle.min.js"></script>
   <script src="vendors/simplebar/js/simplebar.min.js"></script>
+  <script>
+    window.dailyInspectionInspector = <?= json_encode($_SESSION['EmployeeName'] ?? '') ?>;
+    window.dailyInspectionDate = <?= json_encode($serverInspectionDate) ?>;
+    window.dailyInspectionUser = <?= json_encode((string)($_SESSION['id'] ?? '')) ?>;
+  </script>
+  <script src="js/daily-inspection-qr.js?v=<?= hash_file('sha256', __DIR__ . '/js/daily-inspection-qr.js') ?>"></script>
   <script>
     const header = document.querySelector("header.header");
 

@@ -153,6 +153,12 @@ if ($action === 'getDailyInspectionInfo') {
         echo json_encode(array('success' => false, 'message' => 'Select your authorized branch before scanning a Daily Inspection parameter.'));
         exit;
     }
+    $branches = getDailyInspectionBranchesByCode($code, $role === 'super admin' && ($branch === '' || strcasecmp($branch, 'all') === 0) ? '' : $branch);
+    if (!$branches) { echo json_encode(array('success'=>false,'message'=>'No active Daily Inspection location with this QR code was found.')); exit; }
+    if ($role === 'super admin' && ($branch === '' || strcasecmp($branch, 'all') === 0)) {
+        if (count($branches) > 1) { echo json_encode(array('success'=>true,'selection_required'=>'branch','code'=>$code,'branches'=>$branches)); exit; }
+        $branch=$branches[0]['branch'];
+    }
     $location = trim($_GET['location'] ?? '');
     $locations = getDailyInspectionLocationsByCode($code, $branch);
     if (!$locations) {
@@ -160,7 +166,7 @@ if ($action === 'getDailyInspectionInfo') {
         exit;
     }
     if ($location === '') {
-        if (count($locations) > 1) { echo json_encode(array('success'=>true,'selection_required'=>true,'code'=>$code,'branch'=>$branch,'locations'=>$locations)); exit; }
+        if (count($locations) > 1) { echo json_encode(array('success'=>true,'selection_required'=>'location','code'=>$code,'branch'=>$branch,'locations'=>$locations)); exit; }
         $location = $locations[0]['location'];
     }
     $allowed = false; foreach ($locations as $row) if (strcasecmp($row['location'], $location) === 0) $allowed = true;

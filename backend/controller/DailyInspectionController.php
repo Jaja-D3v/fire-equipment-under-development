@@ -1,0 +1,40 @@
+<?php
+require_once __DIR__ . '/../authentication/SessionChecker.php';
+require_once __DIR__ . '/../model/DailyInspectionModel.php';
+header('Content-Type: application/json');
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    http_response_code(405);
+    echo json_encode(array('success' => false, 'message' => 'Method not allowed.'));
+    exit;
+}
+$role = strtolower(trim((string)($_SESSION['Role'] ?? '')));
+if (!in_array($role, array('inspector', 'admin', 'super admin'), true)) {
+    http_response_code(403);
+    echo json_encode(array('success' => false, 'message' => 'You are not allowed to submit Daily Inspections.'));
+    exit;
+}
+$branch = trim((string)($_POST['branch'] ?? ''));
+$location = trim((string)($_POST['location'] ?? ''));
+$code = trim((string)($_POST['code'] ?? ''));
+$answers = json_decode((string)($_POST['answers_json'] ?? ''), true);
+if ($role === 'inspector') $branch = trim((string)($_SESSION['Branch'] ?? ''));
+if ($branch === '' || $location === '' || $code === '' || !is_array($answers)) {
+    http_response_code(422);
+    echo json_encode(array('success' => false, 'message' => 'Invalid Daily Inspection submission.'));
+    exit;
+}
+if ($role !== 'super admin' && strcasecmp($branch, trim((string)($_SESSION['Branch'] ?? ''))) !== 0) {
+    http_response_code(403);
+    echo json_encode(array('success' => false, 'message' => 'This branch is not authorized.'));
+    exit;
+}
+try {
+    $saved = dailyInspectionSubmit($branch, $location, $code, $answers, trim((string)($_SESSION['EmployeeName'] ?? '')));
+    echo json_encode(array('success' => true, 'message' => 'Daily Inspection submitted successfully.', 'saved' => $saved));
+} catch (mysqli_sql_exception $error) {
+    http_response_code(422);
+    echo json_encode(array('success' => false, 'message' => $error->getCode() === 1062 ? 'This Daily Inspection has already been submitted today.' : 'Daily Inspection could not be saved.'));
+} catch (Throwable $error) {
+    http_response_code(422);
+    echo json_encode(array('success' => false, 'message' => $error->getMessage()));
+}

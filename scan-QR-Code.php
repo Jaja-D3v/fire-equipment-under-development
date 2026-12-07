@@ -146,6 +146,8 @@ include_once 'notification/inspect_fe_success.php';
             <script src="js/QR-code.js?v=<?= hash_file('sha256', __DIR__ . '/js/QR-code.js') ?>"></script>
             <?php include 'partials/fire-extinguisher-check-sheet.php'; ?>
             <?php include 'partials/chemical-spill-kit-check-sheet.php'; ?>
+            <?php include 'partials/daily-inspection-checklist-modal.php'; ?>
+            <?php include 'notification/daily_inspection_success.php'; ?>
 
             <style>
                 /* FOOTER */
@@ -199,6 +201,12 @@ include_once 'notification/inspect_fe_success.php';
     <!-- CoreUI and necessary plugins-->
     <script src="vendors/@coreui/coreui/js/coreui.bundle.min.js"></script>
     <script src="vendors/simplebar/js/simplebar.min.js"></script>
+    <script>
+        window.dailyInspectionInspector = <?= json_encode($_SESSION['EmployeeName'] ?? '') ?>;
+        window.dailyInspectionDate = <?= json_encode($serverInspectionDate) ?>;
+        window.dailyInspectionUser = <?= json_encode((string)($_SESSION['id'] ?? '')) ?>;
+    </script>
+    <script src="js/daily-inspection-qr.js?v=<?= hash_file('sha256', __DIR__ . '/js/daily-inspection-qr.js') ?>"></script>
 
     <script>
         // to auto filled the date
@@ -313,6 +321,9 @@ include_once 'notification/inspect_fe_success.php';
                 }
 
                 if (!equipmentType) {
+                    if (window.dailyInspectionScanner && await window.dailyInspectionScanner.resolve(code)) {
+                        return;
+                    }
                     scanResult.innerHTML = `
                         <div class="alert alert-danger">
                             <strong>Invalid QR Code</strong><br>

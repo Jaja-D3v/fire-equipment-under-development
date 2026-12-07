@@ -192,6 +192,9 @@ async function handleQRCode(qrCodeMessage) {
   const handler = getEquipmentHandler(code);
 
   if (!handler) {
+    if (window.dailyInspectionScanner && await window.dailyInspectionScanner.resolve(code)) {
+      return;
+    }
     showScanMessage(
       "warning",
       "Unrecognized QR code. Supported equipment: FE and CSK.",
