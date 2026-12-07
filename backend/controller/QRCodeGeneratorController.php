@@ -164,3 +164,11 @@ function getQRRecordByCodeAndBranch($equipment, $code, $branch)
     }
     return $record;
 }
+
+function getQRRecordBySelection($equipment, $code, $branch, $location = '')
+{
+    if ($equipment === 'daily_inspection_parameter' && trim($location) !== '') {
+        return getDailyInspectionQRRecordByLocation($code, $branch, $location);
+    }
+    return getQRRecordByCodeAndBranch($equipment, $code, $branch);
+}

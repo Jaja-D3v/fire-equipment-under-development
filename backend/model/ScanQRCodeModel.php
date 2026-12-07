@@ -99,3 +99,17 @@ function getFeInfoByCode($code, $role, $requestedBranch = '')
     }
     return $row;
 }
+
+function getDailyInspectionLocationsByCode($code, $branch)
+{
+    global $conn;
+    $stmt = mysqli_prepare($conn, 'SELECT branch,location,GROUP_CONCAT(category ORDER BY category SEPARATOR "| ") AS categories FROM daily_inspection_category_tbl WHERE active=1 AND qr_code=? AND LOWER(TRIM(branch))=LOWER(TRIM(?)) GROUP BY branch,location ORDER BY location');
+    mysqli_stmt_bind_param($stmt, 'ss', $code, $branch); mysqli_stmt_execute($stmt); $result=mysqli_stmt_get_result($stmt); $rows=mysqli_fetch_all($result, MYSQLI_ASSOC); mysqli_stmt_close($stmt); return $rows;
+}
+
+function getDailyInspectionLocationChecklist($branch, $location)
+{
+    global $conn;
+    $stmt = mysqli_prepare($conn, 'SELECT c.category,p.id AS parameter_id,p.parameter,p.location AS parameter_location,w.id AS checklist_id,w.what_to_check,w.how_to_check FROM daily_inspection_category_tbl c LEFT JOIN daily_parameter_tbl p ON p.category_id=c.category_id AND p.active=1 LEFT JOIN daily_what_to_check_tbl w ON w.parameter_id=p.id WHERE c.active=1 AND c.branch=? AND c.location=? ORDER BY c.category,p.parameter,w.id');
+    mysqli_stmt_bind_param($stmt, 'ss', $branch, $location); mysqli_stmt_execute($stmt); $result=mysqli_stmt_get_result($stmt); $rows=mysqli_fetch_all($result, MYSQLI_ASSOC); mysqli_stmt_close($stmt); return $rows;
+}

@@ -108,6 +108,43 @@ function getChemicalSpillKitQRRecord($code, $branch)
     return getUniqueQRRecord($sql, $code, $branch);
 }
 
+function getDailyInspectionQRBranches()
+{
+    global $conn;
+    return $conn->query("SELECT DISTINCT branch FROM daily_inspection_category_tbl WHERE qr_code IS NOT NULL AND TRIM(qr_code)<>'' AND active=1 ORDER BY branch");
+}
+
+function getDailyInspectionQRRows($branch = 'all')
+{
+    global $conn;
+    $sql = "SELECT qr_code AS code, branch, location, GROUP_CONCAT(category ORDER BY category SEPARATOR ', ') AS equipment_type FROM daily_inspection_category_tbl WHERE qr_code IS NOT NULL AND TRIM(qr_code)<>'' AND active=1";
+    if ($branch !== 'all') $sql .= ' AND LOWER(TRIM(branch))=LOWER(TRIM(?))';
+    $sql .= ' GROUP BY branch, location, qr_code ORDER BY code, location';
+    $stmt = $conn->prepare($sql);
+    if ($branch !== 'all') $stmt->bind_param('s', $branch);
+    $stmt->execute();
+    return $stmt->get_result();
+}
+
+function getDailyInspectionQRRecord($code, $branch)
+{
+    return getUniqueQRRecord('SELECT qr_code AS code, branch, location, GROUP_CONCAT(category ORDER BY category SEPARATOR ", ") AS equipment_type FROM daily_inspection_category_tbl WHERE qr_code=? AND LOWER(TRIM(branch))=LOWER(TRIM(?)) AND active=1 GROUP BY branch,location,qr_code LIMIT 2', $code, $branch);
+}
+
+function getDailyInspectionQRRecordByLocation($code, $branch, $location)
+{
+    global $conn;
+    $stmt = $conn->prepare('SELECT qr_code AS code, branch, location, GROUP_CONCAT(category ORDER BY category SEPARATOR ", ") AS equipment_type FROM daily_inspection_category_tbl WHERE qr_code=? AND LOWER(TRIM(branch))=LOWER(TRIM(?)) AND location=? AND active=1 GROUP BY branch,location,qr_code LIMIT 2');
+    if (!$stmt) return false;
+    $stmt->bind_param('sss', $code, $branch, $location);
+    if (!$stmt->execute()) { $stmt->close(); return false; }
+    $result = $stmt->get_result();
+    $rows = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
+    $stmt->close();
+    if (count($rows) > 1) return ['ambiguous' => true];
+    return $rows[0] ?? false;
+}
+
 function getUniqueQRRecord($sql, $code, $branch)
 {
     global $conn;

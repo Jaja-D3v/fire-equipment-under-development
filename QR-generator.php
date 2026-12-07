@@ -149,7 +149,7 @@ echo str_replace('</head>', '<link rel="stylesheet" href="css/qr-generator.css?v
 
                       <!-- CHECKBOX -->
                       <td class="ps-3">
-                        <input class="form-check-input equipment-checkbox" type="checkbox" value="<?= htmlspecialchars($row['code']) ?>" data-branch="<?= htmlspecialchars($row['branch']) ?>" onchange="updateSelection()">
+                        <input class="form-check-input equipment-checkbox" type="checkbox" value="<?= htmlspecialchars($row['code']) ?>" data-branch="<?= htmlspecialchars($row['branch']) ?>" data-location="<?= htmlspecialchars($row['location']) ?>" onchange="updateSelection()">
                       </td>
 
                       <!-- CODE -->

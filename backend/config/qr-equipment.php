@@ -30,6 +30,17 @@ function getQREquipmentRegistry()
             'pdf_title' => 'Chemical Spill Kit QR Codes',
             'pdf_filename' => 'chemical-spill-kit-qr.pdf',
         ],
+        'daily_inspection_parameter' => [
+            'label' => 'Daily Inspection Parameter',
+            'code_label' => 'Parameter Code',
+            'type_heading' => 'Category',
+            'icon' => 'bi-clipboard2-check',
+            'list_function' => 'getDailyInspectionQRRows',
+            'branches_function' => 'getDailyInspectionQRBranches',
+            'lookup_function' => 'getDailyInspectionQRRecord',
+            'pdf_title' => 'Daily Inspection Parameter QR Codes',
+            'pdf_filename' => 'daily-inspection-parameter-qr.pdf',
+        ],
     ];
 }
 

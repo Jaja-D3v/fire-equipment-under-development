@@ -894,7 +894,7 @@ function printSelected() {
             '.equipment-checkbox:checked'
         )
 
-    ].map(cb => ({ code: cb.value, branch: cb.dataset.branch || '' }));
+    ].map(cb => ({ code: cb.value, branch: cb.dataset.branch || '', location: cb.dataset.location || '' }));
 
 
     if (!selected.length) {

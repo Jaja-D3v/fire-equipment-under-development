@@ -22,8 +22,41 @@ function dailyParameterAuthorizedBranch($branch)
     return $role === 'super admin' || $sessionBranch === '' || strcasecmp($sessionBranch, $branch) === 0;
 }
 
+function dailyCategorySetupAuthorizedBranch($branch)
+{
+    return dailyParameterAuthorizedBranch($branch);
+}
+
+function dailyCategorySetupValue($value)
+{
+    return trim((string)$value);
+}
+
+function dailyCategorySetupParameters($json)
+{
+    $parameters = json_decode((string)$json, true);
+    return is_array($parameters) ? $parameters : false;
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     $action = trim((string)($_GET['action'] ?? ''));
+    if ($action === 'category_options') {
+        $branch = trim((string)($_GET['branch'] ?? ''));
+        if ($branch !== '' && !dailyCategorySetupAuthorizedBranch($branch)) dailyParameterJson(403, array('success' => false, 'message' => 'You are not allowed to view that branch.'));
+        dailyParameterJson(200, array('success' => true, 'branches' => dailyCategorySetupBranches(strtolower(trim((string)($_SESSION['Role'] ?? ''))) === 'super admin' ? '' : trim((string)($_SESSION['Branch'] ?? ''))), 'categories' => $branch === '' ? array() : dailyCategorySetupCategories($branch)));
+    }
+    if ($action === 'category_location_qr') {
+        $branch = trim((string)($_GET['branch'] ?? '')); $location = trim((string)($_GET['location'] ?? ''));
+        if ($branch === '' || $location === '' || !dailyCategorySetupAuthorizedBranch($branch)) dailyParameterJson(422, array('success'=>false,'message'=>'Select an authorized branch and location.'));
+        $codes = dailyCategorySetupLocationQrCodes($branch, $location);
+        if (count($codes) > 1) dailyParameterJson(409, array('success'=>false,'message'=>'This location has inconsistent QR codes. Resolve its existing categories before adding another.'));
+        dailyParameterJson(200, array('success'=>true,'qr_code'=>$codes ? $codes[0]['qr_code'] : ''));
+    }
+    if ($action === 'category_edit') {
+        $id=(int)($_GET['category_id'] ?? 0); $data=$id ? dailyCategorySetupEditData($id) : false;
+        if (!$data || !dailyCategorySetupAuthorizedBranch($data['branch'])) dailyParameterJson(404,array('success'=>false,'message'=>'The selected category is unavailable.'));
+        dailyParameterJson(200,array('success'=>true,'category'=>$data));
+    }
     if ($action === 'check_code') {
         try {
             $code = trim((string)($_GET['code'] ?? ''));
@@ -59,6 +92,60 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') dailyParameterJson(405, array('succes
 $action = dailyParameterValue('action');
 $actor = trim((string)($_SESSION['EmployeeName'] ?? ''));
 try {
+    if ($action === 'save_category_edit') {
+        $id=(int)($_POST['category_id'] ?? 0); $data=$id ? dailyCategorySetupEditData($id) : false;
+        $name=dailyParameterValue('category'); $parameters=dailyCategorySetupParameters($_POST['parameters_json'] ?? '');
+        if (!$data || !dailyCategorySetupAuthorizedBranch($data['branch']) || $name==='' || strlen($name)>100 || !is_array($parameters) || empty($parameters)) dailyParameterJson(422,array('success'=>false,'message'=>'Enter a valid category name and at least one parameter.'));
+        if (strcasecmp($name,$data['category'])!==0 && dailyCategorySetupCategoryExists($data['branch'],$data['location'],$name)) dailyParameterJson(422,array('success'=>false,'message'=>'This category already exists at the selected branch and location.'));
+        foreach($parameters as $index=>$parameter){$nameValue=dailyCategorySetupValue($parameter['parameter']??'');$locationValue=dailyCategorySetupValue($parameter['location']??'');$checklist=$parameter['checklist']??false;if($nameValue===''||strlen($nameValue)>150||strlen($locationValue)>255||!is_array($checklist)||empty($checklist))dailyParameterJson(422,array('success'=>false,'message'=>'Every parameter needs a name and checklist item.'));foreach($checklist as $item){if(dailyCategorySetupValue($item['what_to_check']??'')===''||dailyCategorySetupValue($item['how_to_check']??'')==='')dailyParameterJson(422,array('success'=>false,'message'=>'Complete every checklist item.'));}$parameters[$index]['parameter']=$nameValue;$parameters[$index]['location']=$locationValue;}
+        $data['category']=$name; $saved=dailyCategorySetupSaveEdit($data,$parameters,$actor); dailyParameterJson(200,array('success'=>true,'category_id'=>$saved,'message'=>'Category changes saved.'));
+    }
+    if ($action === 'save_category_configuration') {
+        $branch = dailyParameterValue('branch');
+        $categoryId = (int)($_POST['category_id'] ?? 0);
+        $categoryName = dailyParameterValue('category');
+        $categoryLocation = dailyParameterValue('category_location');
+        $qrCode = dailyParameterValue('qr_code');
+        if ($categoryLocation === '') $categoryLocation = 'Unspecified';
+        $parameters = dailyCategorySetupParameters($_POST['parameters_json'] ?? '');
+        if ($branch === '' || !dailyCategorySetupAuthorizedBranch($branch) || $parameters === false || empty($parameters)) dailyParameterJson(422, array('success' => false, 'message' => 'Select an authorized branch and add at least one parameter.'));
+
+        if ($categoryId > 0) {
+            $category = dailyCategorySetupCategory($categoryId);
+            if (!$category || !dailyCategorySetupAuthorizedBranch($category['branch']) || strcasecmp($category['branch'], $branch) !== 0 || !(int)$category['active']) dailyParameterJson(404, array('success' => false, 'message' => 'The selected active category is unavailable.'));
+        } else {
+            $locationCodes = dailyCategorySetupLocationQrCodes($branch, $categoryLocation);
+            if (count($locationCodes) > 1) dailyParameterJson(409, array('success'=>false,'message'=>'This location has inconsistent QR codes.'));
+            if ($locationCodes) $qrCode = $locationCodes[0]['qr_code'];
+            if ($categoryName === '' || $qrCode === '' || strlen($categoryName) > 100 || strlen($categoryLocation) > 255 || strlen($qrCode) > 64) dailyParameterJson(422, array('success' => false, 'message' => 'Enter a valid category name, location, and manual location QR code.'));
+            if (dailyCategorySetupCategoryExists($branch, $categoryLocation, $categoryName)) dailyParameterJson(422, array('success'=>false,'message'=>'This category already exists at the selected branch and location.'));
+            $category = array('category_id' => 0, 'category' => $categoryName, 'branch' => $branch, 'location' => $categoryLocation, 'qr_code' => $qrCode);
+        }
+
+        foreach ($parameters as $index => $parameter) {
+            $name = dailyCategorySetupValue($parameter['parameter'] ?? '');
+            $location = dailyCategorySetupValue($parameter['location'] ?? '');
+            $checklist = $parameter['checklist'] ?? false;
+            if ($name === '' || strlen($name) > 150 || strlen($location) > 255 || !is_array($checklist) || empty($checklist)) dailyParameterJson(422, array('success' => false, 'message' => 'Every parameter needs a name and at least one checklist item.'));
+            foreach ($checklist as $item) {
+                $what = dailyCategorySetupValue($item['what_to_check'] ?? '');
+                $how = dailyCategorySetupValue($item['how_to_check'] ?? '');
+                if ($what === '' || $how === '' || strlen($what) > 255) dailyParameterJson(422, array('success' => false, 'message' => 'Every checklist item requires What to Check and How to Check.'));
+            }
+            $parameters[$index]['parameter'] = $name; $parameters[$index]['location'] = $location;
+        }
+        $qrLocked = false;
+        try {
+            if (!(int)$category['category_id']) {
+                if (!dailyCategorySetupAcquireQrLock()) throw new RuntimeException('Daily Inspection setup is busy. Try again.');
+                $qrLocked = true;
+            }
+            $savedCategoryId = dailyCategorySetupSave($category, $parameters, $actor);
+        } finally {
+            if ($qrLocked) dailyCategorySetupReleaseQrLock();
+        }
+        dailyParameterJson(200, array('success' => true, 'category_id' => $savedCategoryId, 'message' => 'Category configuration saved.'));
+    }
     if ($action === 'save_parameter') {
         $id = (int)($_POST['id'] ?? 0);
         $code = dailyParameterValue('code');
@@ -91,7 +178,7 @@ try {
         dailyParameterJson(200, array('success' => true, 'id' => dailyParameterMaintenanceSaveChecklist($id, $parameterId, $what, $how, $actor), 'message' => 'Checklist item saved.'));
     }
     dailyParameterJson(400, array('success' => false, 'message' => 'Invalid Daily Parameter action.'));
-} catch (mysqli_sql_exception $e) {
+} catch (Throwable $e) {
     error_log('Daily parameter maintenance: ' . $e->getMessage());
-    dailyParameterJson(500, array('success' => false, 'message' => 'Daily parameter maintenance could not be saved.'));
+    dailyParameterJson($e instanceof RuntimeException ? 422 : 500, array('success' => false, 'message' => $e instanceof RuntimeException ? $e->getMessage() : 'Daily parameter maintenance could not be saved.'));
 }

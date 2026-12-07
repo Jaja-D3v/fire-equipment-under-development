@@ -4,22 +4,41 @@ require_once __DIR__ . '/../backend/controller/ActivityLogController.php';
 require_once __DIR__ . '/../backend/authentication/SessionChecker.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 
-$codes = [];
+$items = [];
 $printedCodes = [];
 $printedBranches = [];
 
-if (isset($_GET['codes']) && !empty($_GET['codes'])) {
-    $codes = array_filter(
-        array_map('trim', explode(',', $_GET['codes']))
-    );
+$equipment = trim((string)($_GET['equipment'] ?? ''));
+$equipmentDefinition = getQREquipmentDefinition($equipment);
+if ($equipmentDefinition === false) {
+    http_response_code(400);
+    exit('Invalid QR equipment type.');
 }
 
-if (empty($codes)) {
+$rawItems = json_decode((string)($_GET['items'] ?? ''), true);
+if (is_array($rawItems)) {
+    foreach ($rawItems as $item) {
+        if (!is_array($item)) continue;
+        $code = trim((string)($item['code'] ?? ''));
+        $itemBranch = trim((string)($item['branch'] ?? ''));
+        $itemLocation = trim((string)($item['location'] ?? ''));
+        if ($code !== '') $items[] = array('code' => $code, 'branch' => $itemBranch, 'location' => $itemLocation);
+    }
+} elseif (isset($_GET['codes']) && trim((string)$_GET['codes']) !== '') {
+    // Backward compatibility for existing links that use the old comma-separated value.
+    foreach (explode(',', (string)$_GET['codes']) as $code) {
+        $code = trim($code);
+        if ($code !== '') $items[] = array('code' => $code, 'branch' => '', 'location' => '');
+    }
+}
+
+if (empty($items)) {
     die('No QR codes selected.');
 }
 
-$branch = getAuthorizedQRPrintBranch($_GET['branch'] ?? null);
-if ($branch === false) {
+$pageBranch = trim((string)($_GET['branch'] ?? ''));
+if ($pageBranch === '') $pageBranch = 'all';
+if ($pageBranch === 'none') {
     http_response_code(403);
     die('You are not authorized to print QR codes for this branch.');
 }
@@ -39,7 +58,7 @@ $pdf = new TCPDF(
 
 $pdf->SetCreator('Fire Extinguisher Management System');
 $pdf->SetAuthor('Fire Extinguisher Management System');
-$pdf->SetTitle('Fire Extinguisher QR Codes');
+$pdf->SetTitle($equipmentDefinition['pdf_title']);
 
 $pdf->setPrintHeader(false);
 $pdf->setPrintFooter(false);
@@ -49,15 +68,20 @@ $pdf->SetAutoPageBreak(false, 0);
 
 
 
-foreach ($codes as $code) {
-
-    $details = getFireExtinguisherQRDetails($code, $branch);
-
-    if (!$details) {
+foreach ($items as $item) {
+    $code = $item['code'];
+    $recordBranch = $item['branch'] !== '' ? $item['branch'] : $pageBranch;
+    if ($recordBranch === 'all' || !isQRBranchAllowed($equipment, $recordBranch, $pageBranch)) {
         continue;
     }
 
-    $printedCodes[] = $details['extinguisher_code'];
+    $details = getQRRecordBySelection($equipment, $code, $recordBranch, $item['location']);
+
+    if (!$details || !empty($details['ambiguous'])) {
+        continue;
+    }
+
+    $printedCodes[] = $details['code'];
 
     if (!empty($details['branch'])) {
         $printedBranches[] = trim($details['branch']);
@@ -106,7 +130,7 @@ foreach ($codes as $code) {
     // Extinguisher code and caption
     $pdf->SetXY(6, 28.5);
     $pdf->SetFont('helvetica', 'B', $DatafontSize);
-    $pdf->Cell($width, 3, $details['extinguisher_code'], 0, 1, 'L');
+    $pdf->Cell($width, 3, $details['code'], 0, 1, 'L');
 
     $pdf->SetXY(3, 6.5);
     $pdf->SetFont('helvetica', 'B', $LabelfontSize);
@@ -199,7 +223,7 @@ foreach ($codes as $code) {
 
 if (empty($printedCodes)) {
     http_response_code(404);
-    exit('No authorized fire extinguisher QR codes found.');
+    exit('No authorized ' . strtolower($equipmentDefinition['label']) . ' QR codes found.');
 }
 
 $pdfContent = $pdf->Output('', 'S');
@@ -208,7 +232,7 @@ $printedBranches = array_values(array_unique($printedBranches));
 $printedBranchLabel = count($printedBranches) === 1
     ? $printedBranches[0]
     : 'All Branches';
-$activityDescription = 'Printed Fire Extinguisher QR codes; Branch: '
+$activityDescription = 'Printed ' . $equipmentDefinition['label'] . ' QR codes; Branch: '
     . $printedBranchLabel . '; Codes: ';
 $codeCountSuffix = '; Total QR codes: ' . count($printedCodes);
 $loggedCodes = [];
@@ -229,14 +253,14 @@ $activityDescription .= implode(', ', $loggedCodes) . $codeCountSuffix;
 try {
     createActivityLog(
         $_SESSION['EmployeeName'] ?? 'Unknown user',
-        'Print Fire Extinguisher QR Codes',
+        'Print ' . $equipmentDefinition['label'] . ' QR Codes',
         $activityDescription
     );
 } catch (Throwable $activityLogError) {
-    error_log('Fire extinguisher QR print activity log: ' . $activityLogError->getMessage());
+    error_log('QR print activity log: ' . $activityLogError->getMessage());
 }
 
-$filename = 'fire-extinguisher-qr.pdf';
+$filename = $equipmentDefinition['pdf_filename'];
 header('Content-Type: application/pdf');
 header('Content-Disposition: inline; filename="' . $filename . '"');
 header('Cache-Control: private, max-age=0, must-revalidate');

@@ -435,7 +435,7 @@ foreach ($requiredStockBranches as $requiredStockBranch) {
                             <?php include __DIR__ . '/partials/required-stock-management.php'; ?>
                         </div>
                         <div class="col-12 maintenance-category-panel d-none" id="maintenance-category-daily_parameters" data-category-panel="daily_parameters">
-                            <?php include __DIR__ . '/partials/daily-parameter-maintenance.php'; ?>
+                            <?php include __DIR__ . '/partials/daily-category-maintenance.php'; ?>
                         </div>
 
                         <!-- BRANCH -->
@@ -1289,8 +1289,7 @@ foreach ($requiredStockBranches as $requiredStockBranch) {
 
     <script src="vendors/@coreui/coreui/js/coreui.bundle.min.js"></script>
 
-    <!-- Daily parameter maintenance creates Bootstrap modals during startup. -->
-    <script src="js/daily-parameter-maintenance.js"></script>
+    <script src="js/daily-category-maintenance.js?v=<?= filemtime(__DIR__ . '/js/daily-category-maintenance.js') ?>"></script>
 
     <script src="vendors/simplebar/js/simplebar.min.js"></script>
 

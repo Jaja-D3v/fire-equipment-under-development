@@ -147,6 +147,28 @@ if ($action === 'getChemicalSpillKitInfo') {
     exit;
 }
 
+if ($action === 'getDailyInspectionInfo') {
+    $branch = resolveScanBranch($role);
+    if ($role !== 'super admin' && ($branch === '' || strcasecmp($branch, 'all') === 0)) {
+        echo json_encode(array('success' => false, 'message' => 'Select your authorized branch before scanning a Daily Inspection parameter.'));
+        exit;
+    }
+    $location = trim($_GET['location'] ?? '');
+    $locations = getDailyInspectionLocationsByCode($code, $branch);
+    if (!$locations) {
+        echo json_encode(array('success' => false, 'message' => 'No active Daily Inspection location with this QR code was found.'));
+        exit;
+    }
+    if ($location === '') {
+        if (count($locations) > 1) { echo json_encode(array('success'=>true,'selection_required'=>true,'code'=>$code,'branch'=>$branch,'locations'=>$locations)); exit; }
+        $location = $locations[0]['location'];
+    }
+    $allowed = false; foreach ($locations as $row) if (strcasecmp($row['location'], $location) === 0) $allowed = true;
+    if (!$allowed) { echo json_encode(array('success'=>false,'message'=>'The selected location does not match this QR code.')); exit; }
+    echo json_encode(array('success' => true, 'equipmentType' => 'DAILY_INSPECTION', 'data' => array('code'=>$code,'branch'=>$branch,'location'=>$location,'items'=>getDailyInspectionLocationChecklist($branch,$location))));
+    exit;
+}
+
 http_response_code(400);
 echo json_encode([
     'success' => false,
