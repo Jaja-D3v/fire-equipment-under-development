@@ -140,6 +140,10 @@ const equipmentHandlers = {
       }
     },
   },
+
+  DAILY: {
+    dailyInspection: true,
+  },
 };
 
 
@@ -156,6 +160,10 @@ function getEquipmentHandler(code) {
 
   if (normalizedCode.startsWith("CSK-")) {
     return equipmentHandlers.CSK;
+  }
+
+  if (normalizedCode.startsWith("FP-")) {
+    return equipmentHandlers.DAILY;
   }
 
   return null;
@@ -192,14 +200,33 @@ async function handleQRCode(qrCodeMessage) {
   const handler = getEquipmentHandler(code);
 
   if (!handler) {
-    if (window.dailyInspectionScanner && await window.dailyInspectionScanner.resolve(code)) {
-      return;
-    }
     showScanMessage(
       "warning",
-      "Unrecognized QR code. Supported equipment: FE and CSK.",
+      "Unrecognized QR code. Supported equipment: FE, CSK, and FP.",
     );
     return;
+  }
+
+  if (handler.dailyInspection) {
+    isProcessingQR = true;
+    try {
+      showScanMessage("info", "Validating Daily Inspection QR code...");
+      const selectedBranch = new URLSearchParams(window.location.search).get("branch") || "";
+      if (!window.dailyInspectionScanner || !await window.dailyInspectionScanner.resolve(code, selectedBranch)) {
+        showScanMessage("warning", "No active Daily Inspection location was found for this QR code.");
+        return;
+      }
+      const scanResult = document.getElementById("scan-result");
+      if (scanResult) scanResult.replaceChildren();
+      await stopScanner();
+      return;
+    } catch (error) {
+      console.error("Daily Inspection QR validation error:", error);
+      showScanMessage("danger", "Unable to validate the Daily Inspection QR code.");
+      return;
+    } finally {
+      isProcessingQR = false;
+    }
   }
 
   isProcessingQR = true;
@@ -326,7 +353,7 @@ function startScanner() {
 // INITIALIZE
 // =====================================================
 
-["inspectionChecklistModal", "spillKitChecklistModal"].forEach((modalId) => {
+["inspectionChecklistModal", "spillKitChecklistModal", "dailyInspectionChecklistModal"].forEach((modalId) => {
   const modalElement = document.getElementById(modalId);
   if (modalElement) {
     modalElement.addEventListener("hidden.bs.modal", startScanner);

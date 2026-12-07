@@ -148,6 +148,10 @@ if ($action === 'getChemicalSpillKitInfo') {
 }
 
 if ($action === 'getDailyInspectionInfo') {
+    if (!preg_match('/^FP-/i', $code)) {
+        echo json_encode(array('success' => false, 'message' => 'Invalid Daily Inspection QR code.'));
+        exit;
+    }
     $branch = resolveScanBranch($role);
     if ($role !== 'super admin' && ($branch === '' || strcasecmp($branch, 'all') === 0)) {
         echo json_encode(array('success' => false, 'message' => 'Select your authorized branch before scanning a Daily Inspection parameter.'));

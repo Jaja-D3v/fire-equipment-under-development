@@ -2,6 +2,23 @@
 require_once __DIR__ . '/../authentication/SessionChecker.php';
 require_once __DIR__ . '/../model/DailyInspectionModel.php';
 header('Content-Type: application/json');
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['action'] ?? '') === 'getReview') {
+    $role = strtolower(trim((string)($_SESSION['Role'] ?? '')));
+    $transactionId = (int)($_GET['transaction_id'] ?? 0);
+    if (!in_array($role, array('admin', 'inspector', 'super admin'), true) || $transactionId <= 0) {
+        http_response_code(403);
+        echo json_encode(array('success' => false, 'message' => 'Access denied.'));
+        exit;
+    }
+    $inspection = dailyInspectionReview($transactionId, $role, trim((string)($_SESSION['Branch'] ?? '')));
+    if (!$inspection) {
+        http_response_code(404);
+        echo json_encode(array('success' => false, 'message' => 'Daily Inspection not found or unavailable.'));
+        exit;
+    }
+    echo json_encode(array('success' => true, 'inspection' => $inspection));
+    exit;
+}
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
     echo json_encode(array('success' => false, 'message' => 'Method not allowed.'));

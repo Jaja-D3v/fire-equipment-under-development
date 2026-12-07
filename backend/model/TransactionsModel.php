@@ -5,9 +5,11 @@ require_once __DIR__ . '/../config/db.php';
 function getInspectionTransactionsSql()
 {
     $allInspections = "(
-        SELECT t.transaction_id, t.category AS equipment, t.branch, t.status,
+        SELECT t.transaction_id, t.category AS equipment, t.category, t.branch, t.status,
                i.extinguisher_code AS code, i.location,
-               i.date_inspected AS inspection_date, i.inspect_id AS inspection_id, t.submitted_at
+               i.date_inspected AS inspection_date, i.inspect_id AS inspection_id, t.submitted_at,
+               t.submitted_by,
+               CONCAT(t.category, '|', i.extinguisher_code) AS dedupe_key
         FROM transactions_tbl t
         INNER JOIN inspection_checklist_tbl i
             ON i.inspect_id = t.inspection_id
@@ -16,14 +18,48 @@ function getInspectionTransactionsSql()
 
         UNION ALL
 
-        SELECT t.transaction_id, t.category AS equipment, t.branch, t.status,
+        SELECT t.transaction_id, t.category AS equipment, t.category, t.branch, t.status,
                i.chemical_spill_kit_code AS code, i.location,
-               i.inspection_date AS inspection_date, i.inspection_id AS inspection_id, t.submitted_at
+               i.inspection_date AS inspection_date, i.inspection_id AS inspection_id, t.submitted_at,
+               t.submitted_by,
+               CONCAT(t.category, '|', i.chemical_spill_kit_code) AS dedupe_key
         FROM transactions_tbl t
         INNER JOIN chemical_spill_kit_inspection_tbl i
             ON i.inspection_id = t.inspection_id
         WHERE t.category = 'Chemical Spill Kit'
           AND t.transaction_type = 'inspection'
+
+        UNION ALL
+
+        -- A Daily submission writes one transaction per parameter. Group those
+        -- transactions into one review record for its branch/location/category/date.
+        SELECT MAX(t.transaction_id) AS transaction_id,
+               'Daily Inspection' AS equipment,
+               t.category AS category,
+               t.branch,
+               MAX(t.status) AS status,
+               MAX(c.qr_code) AS code,
+               COALESCE(NULLIF(MAX(r.location), ''), MAX(c.location), '') AS location,
+               DATE(MAX(t.submitted_at)) AS inspection_date,
+               t.inspection_id,
+               MAX(t.submitted_at) AS submitted_at,
+               MAX(t.submitted_by) AS submitted_by,
+               CONCAT(
+                   'Daily Inspection|',
+                   t.branch, '|',
+                   COALESCE(NULLIF(MAX(r.location), ''), MAX(c.location), ''), '|',
+                   t.category, '|', t.inspection_id
+               ) AS dedupe_key
+        FROM transactions_tbl t
+        LEFT JOIN daily_inspection_roster_tbl r
+            ON r.transaction_id = t.transaction_id
+        LEFT JOIN daily_parameter_tbl p
+            ON p.id = t.parameter_id
+        LEFT JOIN daily_inspection_category_tbl c
+            ON c.category_id = p.category_id
+        WHERE t.transaction_type = 'daily_inspection'
+        GROUP BY t.branch, t.category, t.inspection_id,
+                 COALESCE(NULLIF(r.location, ''), c.location, '')
     )";
 
     // Match newer rows by code and branch; IDs break ties and keep the latest transaction status.
@@ -33,8 +69,7 @@ function getInspectionTransactionsSql()
         WHERE NOT EXISTS (
             SELECT 1
             FROM $allInspections newer_inspection
-            WHERE newer_inspection.code = candidate_inspection.code
-              AND newer_inspection.branch = candidate_inspection.branch
+            WHERE newer_inspection.dedupe_key = candidate_inspection.dedupe_key
               AND (
                     newer_inspection.inspection_date > candidate_inspection.inspection_date
                     OR (
@@ -115,7 +150,7 @@ function getTransactionsInspectionPage($branch, $allBranches, $search, $equipmen
     ];
     $orderBy = $sortOrders[$sort] ?? $sortOrders['date_desc'];
 
-    $sql = "SELECT transaction_id, inspection_id, equipment, branch, status, code, location, inspection_date, submitted_at
+    $sql = "SELECT transaction_id, inspection_id, equipment, category, branch, status, code, location, inspection_date, submitted_at, submitted_by
             FROM " . getInspectionTransactionsSql() . "
             WHERE (? = 1 OR (? <> '' AND branch = ?))
               AND (? = '' OR equipment = ?)

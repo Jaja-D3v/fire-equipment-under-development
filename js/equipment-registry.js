@@ -14,5 +14,13 @@ const equipmentRegistry = {
         prefix: "CSK-",
         lookupAction: "getChemicalSpillKitInfo",
         modalId: "spillKitChecklistModal"
+    },
+
+    // Daily Inspection location QR codes are manually assigned with FP- values.
+    DAILY: {
+        name: "Daily Inspection",
+        prefix: "FP-",
+        lookupAction: "getDailyInspectionInfo",
+        modalId: "dailyInspectionChecklistModal"
     }
 };

@@ -227,14 +227,14 @@ $approvedExportIdString = implode(',', $approvedExportIds);
                                         <?php
                                         $recordStatus = ucfirst(strtolower((string) $record['status']));
                                         $recordDate = $record['inspection_date'] ? strtotime($record['inspection_date']) : false;
-                                        $recordIcon = $record['equipment'] === 'Chemical Spill Kit' ? 'bi bi-box-seam' : 'bi bi-fire';
+                                        $recordIcon = $record['equipment'] === 'Chemical Spill Kit' ? 'bi bi-box-seam' : ($record['equipment'] === 'Daily Inspection' ? 'bi bi-clipboard2-check' : 'bi bi-fire');
                                         ?>
                                         <tr data-code="<?= escapeTransactionsValue($record['code']) ?>" data-equipment="<?= escapeTransactionsValue($record['equipment']) ?>" data-location="<?= escapeTransactionsValue($record['location']) ?>" data-date="<?= $recordDate ? date('Y-m-d', $recordDate) : '' ?>" data-status="<?= escapeTransactionsValue($recordStatus) ?>" data-branch="<?= escapeTransactionsValue($record['branch']) ?>">
                                             <td><span class="inspection-code"><?= escapeTransactionsValue($record['code']) ?></span></td>
                                             <td>
                                                 <div class="inspection-equipment">
                                                     <div class="inspection-equipment-icon"><i class="<?= $recordIcon ?>"></i></div>
-                                                    <div><strong><?= escapeTransactionsValue($record['equipment']) ?></strong><small><i class="bi bi-geo-alt me-1"></i><?= escapeTransactionsValue($record['location']) ?></small></div>
+                                                    <div><strong><?= escapeTransactionsValue($record['equipment']) ?></strong><?php if ($record['equipment'] === 'Daily Inspection'): ?><small><?= escapeTransactionsValue($record['category']) ?> &middot; <?= escapeTransactionsValue($record['submitted_by']) ?></small><?php endif; ?><small><i class="bi bi-geo-alt me-1"></i><?= escapeTransactionsValue($record['location']) ?></small></div>
                                                 </div>
                                             </td>
                                             <td><span class="inspection-date-main"><i class="bi bi-calendar3 me-1" aria-hidden="true"></i><?= $recordDate ? date('M d, Y', $recordDate) : '—' ?></span><span class="inspection-date-time"><i class="bi bi-clock me-1" aria-hidden="true"></i><?= $recordDate ? date('h:i A', $recordDate) : '—' ?></span></td>
@@ -243,8 +243,10 @@ $approvedExportIdString = implode(',', $approvedExportIds);
                                             <td class="text-center">
                                                 <?php if ($record['equipment'] === 'Fire Extinguisher'): ?>
                                                     <button type="button" class="inspection-view" data-inspection-id="<?= (int) $record['inspection_id'] ?>" data-extinguisher-code="<?= escapeTransactionsValue($record['code']) ?>" data-branch="<?= escapeTransactionsValue($record['branch']) ?>" data-status="<?= escapeTransactionsValue($recordStatus) ?>" onclick="setEvaluationActionsVisibility(this.dataset.status); viewInspection(Number(this.dataset.inspectionId), this.dataset.extinguisherCode); document.getElementById('viewInspectionBranch').value = this.dataset.branch"><i class="bi bi-eye"></i> View / Evaluate</button>
-                                                <?php else: ?>
+                                                <?php elseif ($record['equipment'] === 'Chemical Spill Kit'): ?>
                                                     <button type="button" class="inspection-view" data-inspection-id="<?= (int) $record['inspection_id'] ?>" data-status="<?= escapeTransactionsValue($recordStatus) ?>" onclick="viewChemicalSpillKitEvaluation(Number(this.dataset.inspectionId), this.dataset.status)"><i class="bi bi-eye"></i> View / Evaluate</button>
+                                                <?php else: ?>
+                                                    <button type="button" class="inspection-view" data-transaction-id="<?= (int) $record['transaction_id'] ?>" onclick="viewDailyInspectionReview(Number(this.dataset.transactionId))"><i class="bi bi-eye"></i> View</button>
                                                 <?php endif; ?>
                                             </td>
                                         </tr>
@@ -315,6 +317,7 @@ $approvedExportIdString = implode(',', $approvedExportIds);
                 </div>
                 <?php include_once 'partials/evaluate-extinguisher-modal.php'; ?>
                 <?php include_once 'partials/chemical-kit-evaluation-form.php'; ?>
+                <?php include_once 'partials/daily-inspection-review-modal.php'; ?>
                 <!-- This script updates date placeholders and fills the selected record details in the modal. -->
                 <script>
                     // Show evaluation actions only while the selected inspection is pending.
@@ -359,6 +362,7 @@ $approvedExportIdString = implode(',', $approvedExportIds);
     <script src="vendors/@coreui/coreui/js/coreui.bundle.min.js"></script>
     <script src="./js/inspection-approvals.js"></script>
     <script src="./js/chemical-kit-evaluation.js"></script>
+    <script src="./js/daily-inspection-review.js"></script>
     <script src="vendors/simplebar/js/simplebar.min.js"></script>
     <script>
         const header = document.querySelector("header.header");

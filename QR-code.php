@@ -136,8 +136,6 @@ include_once 'notification/inspect_fe_success.php';
       </div>
 
 
-      <script src="js/QR-code.js"></script>
-
       <!-- inspection checklist modal -->
       <div class="modal fade" id="inspectionChecklistModal" tabindex="-1" aria-labelledby="inspectionChecklistModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
@@ -1308,6 +1306,7 @@ include_once 'notification/inspect_fe_success.php';
     window.dailyInspectionUser = <?= json_encode((string)($_SESSION['id'] ?? '')) ?>;
   </script>
   <script src="js/daily-inspection-qr.js?v=<?= hash_file('sha256', __DIR__ . '/js/daily-inspection-qr.js') ?>"></script>
+  <script src="js/QR-code.js?v=<?= hash_file('sha256', __DIR__ . '/js/QR-code.js') ?>"></script>
   <script>
     const header = document.querySelector("header.header");
 

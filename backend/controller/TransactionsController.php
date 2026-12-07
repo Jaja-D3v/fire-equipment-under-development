@@ -42,7 +42,7 @@ if ($transactionsRole === 'admin' || $transactionsRole === 'super admin') {
 }
 
 // Read filters from the URL and keep only supported equipment and status values.
-$transactionsEquipmentOptions = ['Fire Extinguisher', 'Chemical Spill Kit'];
+$transactionsEquipmentOptions = ['Fire Extinguisher', 'Chemical Spill Kit', 'Daily Inspection'];
 $transactionsSearch = $_GET['search'] ?? '';
 if (!is_string($transactionsSearch)) {
     $transactionsSearch = '';

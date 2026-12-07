@@ -92,3 +92,57 @@ function dailyInspectionSubmit($branch, $location, $code, $answers, $actor)
         throw $error;
     }
 }
+
+function dailyInspectionReview($transactionId, $role, $sessionBranch)
+{
+    global $conn;
+
+    $transactionId = (int)$transactionId;
+    $role = strtolower(trim((string)$role));
+    $sessionBranch = trim((string)$sessionBranch);
+    if ($transactionId <= 0 || !in_array($role, array('admin', 'inspector', 'super admin'), true)) return false;
+
+    $summarySql = 'SELECT t.category,t.branch,t.inspection_id,t.status,t.submitted_by,t.submitted_at,
+                          COALESCE(NULLIF(r.location, \'\'), c.location, \'\') AS location,
+                          c.qr_code
+                   FROM transactions_tbl t
+                   LEFT JOIN daily_inspection_roster_tbl r ON r.transaction_id=t.transaction_id
+                   LEFT JOIN daily_parameter_tbl p ON p.id=t.parameter_id
+                   LEFT JOIN daily_inspection_category_tbl c ON c.category_id=p.category_id
+                   WHERE t.transaction_id=? AND t.transaction_type=\'daily_inspection\'
+                     AND (? IN (\'admin\',\'super admin\') OR LOWER(TRIM(t.branch))=LOWER(TRIM(?)))
+                   LIMIT 1';
+    $summaryStmt = mysqli_prepare($conn, $summarySql);
+    mysqli_stmt_bind_param($summaryStmt, 'iss', $transactionId, $role, $sessionBranch);
+    mysqli_stmt_execute($summaryStmt);
+    $summaryResult = mysqli_stmt_get_result($summaryStmt);
+    $summary = mysqli_fetch_assoc($summaryResult);
+    mysqli_free_result($summaryResult);
+    mysqli_stmt_close($summaryStmt);
+    if (!$summary) return false;
+
+    $itemsSql = 'SELECT r.parameter_id,r.parameter_name,
+                        COALESCE(NULLIF(r.location, \'\'), c.location, \'\') AS location,
+                        w.id AS checklist_id,w.what_to_check,w.how_to_check,answer.status
+                 FROM transactions_tbl t
+                 INNER JOIN daily_inspection_roster_tbl r ON r.transaction_id=t.transaction_id
+                 LEFT JOIN daily_parameter_tbl p ON p.id=r.parameter_id
+                 LEFT JOIN daily_inspection_category_tbl c ON c.category_id=p.category_id
+                 LEFT JOIN daily_what_to_check_tbl w ON w.parameter_id=r.parameter_id
+                 LEFT JOIN daily_inspections_what_to_check_tbl answer
+                    ON answer.transaction_id=t.transaction_id AND answer.what_to_check_id=w.id
+                 WHERE t.transaction_type=\'daily_inspection\'
+                   AND t.branch=? AND t.category=? AND t.inspection_id=?
+                   AND COALESCE(NULLIF(r.location, \'\'), c.location, \'\')=?
+                 ORDER BY r.display_order,r.parameter_id,w.id';
+    $itemsStmt = mysqli_prepare($conn, $itemsSql);
+    mysqli_stmt_bind_param($itemsStmt, 'ssis', $summary['branch'], $summary['category'], $summary['inspection_id'], $summary['location']);
+    mysqli_stmt_execute($itemsStmt);
+    $itemsResult = mysqli_stmt_get_result($itemsStmt);
+    $items = mysqli_fetch_all($itemsResult, MYSQLI_ASSOC);
+    mysqli_free_result($itemsResult);
+    mysqli_stmt_close($itemsStmt);
+
+    $summary['items'] = $items;
+    return $summary;
+}

@@ -318,12 +318,29 @@ include_once 'notification/inspect_fe_success.php';
                     equipmentType = equipmentRegistry.FE;
                 } else if (code.startsWith('CSK-')) {
                     equipmentType = equipmentRegistry.CSK;
+                } else if (code.startsWith('FP-')) {
+                    equipmentType = equipmentRegistry.DAILY;
+                }
+
+                // Daily Inspection uses its own resolver because one QR can
+                // require a branch or location choice before opening the modal.
+                if (equipmentType === equipmentRegistry.DAILY) {
+                    const branchSelect = document.getElementById('branch');
+                    const selectedBranch = branchSelect?.value ||
+                        new URLSearchParams(window.location.search).get('branch') || '';
+                    if (window.dailyInspectionScanner && await window.dailyInspectionScanner.resolve(code, selectedBranch)) {
+                        scanResult.innerHTML = '';
+                        return;
+                    }
+                    scanResult.innerHTML = `
+                        <div class="alert alert-warning">
+                            No active Daily Inspection location was found for ${code}.
+                        </div>
+                    `;
+                    return;
                 }
 
                 if (!equipmentType) {
-                    if (window.dailyInspectionScanner && await window.dailyInspectionScanner.resolve(code)) {
-                        return;
-                    }
                     scanResult.innerHTML = `
                         <div class="alert alert-danger">
                             <strong>Invalid QR Code</strong><br>
