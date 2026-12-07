@@ -16,10 +16,7 @@ $sessionBranch = trim(isset($_SESSION['Branch']) ? $_SESSION['Branch'] : '');
 $search = trim(isset($_GET['search']) ? $_GET['search'] : '');
 $condition = strtolower(trim(isset($_GET['condition']) ? $_GET['condition'] : 'all'));
 
-if ($role === 'super admin') {
-    // Read across branches unless Super Admin explicitly selects a concrete branch.
-    $branch = trim($_GET['branch'] ?? 'all');
-} elseif ($role === 'admin') {
+if ($role === 'admin') {
     if (isset($_GET['branch'])) {
         // Use the URL branch, including "all".
         $branch = trim($_GET['branch']);
@@ -320,6 +317,19 @@ $pdf->SetTextColor(0, 0, 0);
 $pdf->Cell(0, 6, 'Total Records: ' . count($rows), 0, 1, 'R');
 
 $filename = 'Expiring_Fire_Extinguishers_' . date('Y-m-d') . '.pdf';
+
+try {
+    require_once __DIR__ . '/../backend/controller/ActivityLogController.php';
+    createActivityLog(
+        $_SESSION['EmployeeName'] ?? 'Unknown user',
+        'Generate Expiring Fire Extinguishers PDF Report',
+        'Generated expiring fire extinguishers PDF report; Branch: ' . $branchLabel
+            . '; Condition: ' . ($condition === 'all' ? 'All' : $condition)
+            . '; Search: ' . ($search === '' ? 'None' : $search)
+    );
+} catch (Throwable $activityLogError) {
+    error_log('Expiring extinguishers PDF activity log: ' . $activityLogError->getMessage());
+}
 
 /* Clear buffered output before sending PDF headers and content. */
 while (ob_get_level() > 0) {

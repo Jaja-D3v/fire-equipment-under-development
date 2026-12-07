@@ -5,6 +5,7 @@ ob_start();
 
 require_once __DIR__ . '/../authentication/SessionChecker.php';
 require_once __DIR__ . '/../model/GenerateInspectionReportCsvModel.php';
+require_once __DIR__ . '/ActivityLogController.php';
 require_once __DIR__ . '/../../vendor/autoload.php';
 
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -394,6 +395,37 @@ header('Pragma: public');
 
 $writer = new Xlsx($spreadsheet);
 $writer->save('php://output');
+
+try {
+    $reportBranches = [];
+    $reportDates = [];
+
+    foreach ($rows as $row) {
+        $reportBranch = trim((string) ($row['branch'] ?? ''));
+        if ($reportBranch !== '') {
+            $reportBranches[] = $reportBranch;
+        }
+
+        $reportDate = formatReportDate($row['date_inspected'] ?? null);
+        if ($reportDate !== 'N/A') {
+            $reportDates[] = $reportDate;
+        }
+    }
+
+    $reportBranches = array_values(array_unique($reportBranches));
+    $reportDates = array_values(array_unique($reportDates));
+
+    createActivityLog(
+        $_SESSION['EmployeeName'] ?? 'Unknown user',
+        'Generate Approved Fire Extinguisher Inspection XLSX Report',
+        'Generated approved fire extinguisher inspection XLSX report; Branch: '
+            . (!empty($reportBranches) ? implode(', ', $reportBranches) : 'All Branches')
+            . '; Inspection Date(s): '
+            . (!empty($reportDates) ? implode(', ', $reportDates) : 'N/A')
+    );
+} catch (Throwable $activityLogError) {
+    error_log('Approved inspection CSV activity log: ' . $activityLogError->getMessage());
+}
 
 $spreadsheet->disconnectWorksheets();
 unset($spreadsheet);

@@ -1168,6 +1168,16 @@ drawPreparedBy(
 * * Output.*
 * * -------------------------------------------------------------------------- */
 
+try {
+    createActivityLog(
+        $_SESSION['EmployeeName'] ?? 'Unknown user',
+        'Generate Fire Extinguisher Inventory PDF Report',
+        'Generated fire extinguisher inventory PDF report; Branch: ' . $branch
+    );
+} catch (Throwable $activityLogError) {
+    error_log('Inventory PDF activity log: ' . $activityLogError->getMessage());
+}
+
 $pdf->Output(
 
     'fire-extinguisher-inventory-report.pdf',

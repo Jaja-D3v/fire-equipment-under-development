@@ -1578,6 +1578,17 @@ $pdf->Cell(
 );
 
 // Send the generated report to the browser.
+try {
+    createActivityLog(
+        $_SESSION['EmployeeName'] ?? 'Unknown user',
+        'Generate Approved Fire Extinguisher Inspection PDF Report',
+        'Generated approved fire extinguisher inspection PDF report; Branch: ' . $branch
+            . '; Inspection Date(s): ' . ($dateInspected !== '' ? $dateInspected : 'N/A')
+    );
+} catch (Throwable $activityLogError) {
+    error_log('Approved inspection PDF activity log: ' . $activityLogError->getMessage());
+}
+
 $pdf->Output(
     'fire-extinguisher-inspection-report.pdf',
     'I'
