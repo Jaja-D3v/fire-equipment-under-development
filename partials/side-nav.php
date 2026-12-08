@@ -259,6 +259,14 @@
 
 
     <li class="nav-item">
+      <a class="nav-link" href="daily-reports.php">
+        <i class="nav-icon fa-solid fa-list-check"></i>
+        Daily Calendar Maintenance
+      </a>
+    </li>
+
+
+    <li class="nav-item">
       <a class="nav-link" href="fire-extinguisher-history.php">
         <i class="fa-solid fa-clock-rotate-left"></i>
         Fire Extinguisher History
@@ -277,6 +285,10 @@
 
       </li>
     <?php endif; ?>
+    <!-- Development Only Menu Items -->
+
+
+
 
     <!-- end navigation -->
     <li class="nav-divider"></li>

@@ -5,7 +5,7 @@ require_once __DIR__ . '/../config/db.php';
 function getInspectionTransactionsSql()
 {
     $allInspections = "(
-        SELECT t.transaction_id, t.category AS equipment, t.category, t.branch, t.status,
+        SELECT t.transaction_id, t.category AS equipment, t.category, 0 AS category_id, 1 AS pending_count, 0 AS location_count, t.branch, t.status,
                i.extinguisher_code AS code, i.location,
                i.date_inspected AS inspection_date, i.inspect_id AS inspection_id, t.submitted_at,
                t.submitted_by,
@@ -18,7 +18,7 @@ function getInspectionTransactionsSql()
 
         UNION ALL
 
-        SELECT t.transaction_id, t.category AS equipment, t.category, t.branch, t.status,
+        SELECT t.transaction_id, t.category AS equipment, t.category, 0 AS category_id, 1 AS pending_count, 0 AS location_count, t.branch, t.status,
                i.chemical_spill_kit_code AS code, i.location,
                i.inspection_date AS inspection_date, i.inspection_id AS inspection_id, t.submitted_at,
                t.submitted_by,
@@ -31,38 +31,48 @@ function getInspectionTransactionsSql()
 
         UNION ALL
 
-        -- A Daily submission writes one transaction per parameter. Group those
-        -- transactions into one review record for its branch/location/category/date.
+        -- A Daily submission writes one transaction per parameter. Pending Daily
+        -- rows are grouped by their logical category name, branch, and inspection date. Location and
+        -- equipment code are deliberately not part of this group.
+
         SELECT MAX(t.transaction_id) AS transaction_id,
                'Daily Inspection' AS equipment,
-               t.category AS category,
+               MAX(c.category) AS category,
+               0 AS category_id,
+               COUNT(DISTINCT t.transaction_id) AS pending_count,
+               COUNT(DISTINCT COALESCE(NULLIF(r.location, ''), c.location, '')) AS location_count,
                t.branch,
-               MAX(t.status) AS status,
-               MAX(c.qr_code) AS code,
-               COALESCE(NULLIF(MAX(r.location), ''), MAX(c.location), '') AS location,
-               DATE(MAX(t.submitted_at)) AS inspection_date,
-               t.inspection_id,
+               LOWER(t.status) AS status,
+               '' AS code,
+               GROUP_CONCAT(DISTINCT COALESCE(NULLIF(r.location, ''), c.location, '')
+                            ORDER BY c.category_id
+                            SEPARATOR ' · ') AS location,
+               DATE(COALESCE(MAX(r.inspection_date), MAX(t.submitted_at))) AS inspection_date,
+               MAX(t.inspection_id) AS inspection_id,
                MAX(t.submitted_at) AS submitted_at,
-               MAX(t.submitted_by) AS submitted_by,
+               'Multiple inspectors' AS submitted_by,
                CONCAT(
                    'Daily Inspection|',
                    t.branch, '|',
-                   COALESCE(NULLIF(MAX(r.location), ''), MAX(c.location), ''), '|',
-                   t.category, '|', t.inspection_id
+                   t.category, '|',
+                   DATE(COALESCE(MAX(r.inspection_date), MAX(t.submitted_at))), '|',
+                   LOWER(t.status)
                ) AS dedupe_key
         FROM transactions_tbl t
         LEFT JOIN daily_inspection_roster_tbl r
             ON r.transaction_id = t.transaction_id
-        LEFT JOIN daily_parameter_tbl p
+        INNER JOIN daily_parameter_tbl p
             ON p.id = t.parameter_id
         LEFT JOIN daily_inspection_category_tbl c
             ON c.category_id = p.category_id
         WHERE t.transaction_type = 'daily_inspection'
-        GROUP BY t.branch, t.category, t.inspection_id,
-                 COALESCE(NULLIF(r.location, ''), c.location, '')
+        GROUP BY t.category, t.branch,
+                 DATE(COALESCE(r.inspection_date, t.submitted_at)),
+                 LOWER(t.status)
     )";
 
-    // Match newer rows by code and branch; IDs break ties and keep the latest transaction status.
+    // Daily groups include their inspection date in the key, so different dates
+    // remain visible while legacy equipment still keeps only its newest record.
     return "(
         SELECT candidate_inspection.*
         FROM $allInspections candidate_inspection
@@ -98,6 +108,7 @@ function getTransactionsInspectionTotal($branch, $allBranches, $search, $equipme
               AND (? = '' OR DATE(inspection_date) >= ?)
               AND (? = '' OR DATE(inspection_date) <= ?)
               AND (? = '' OR code LIKE CONCAT('%', ?, '%')
+                           OR category LIKE CONCAT('%', ?, '%')
                            OR location LIKE CONCAT('%', ?, '%'))";
 
     $stmt = $conn->prepare($sql);
@@ -107,7 +118,7 @@ function getTransactionsInspectionTotal($branch, $allBranches, $search, $equipme
     }
 
     $stmt->bind_param(
-        'isssssssssssss',
+        'issssssssssssss',
         $allBranches,
         $branch,
         $branch,
@@ -119,6 +130,7 @@ function getTransactionsInspectionTotal($branch, $allBranches, $search, $equipme
         $dateFrom,
         $dateTo,
         $dateTo,
+        $search,
         $search,
         $search,
         $search
@@ -150,7 +162,7 @@ function getTransactionsInspectionPage($branch, $allBranches, $search, $equipmen
     ];
     $orderBy = $sortOrders[$sort] ?? $sortOrders['date_desc'];
 
-    $sql = "SELECT transaction_id, inspection_id, equipment, category, branch, status, code, location, inspection_date, submitted_at, submitted_by
+    $sql = "SELECT transaction_id, inspection_id, equipment, category, category_id, pending_count, location_count, branch, status, code, location, inspection_date, submitted_at, submitted_by
             FROM " . getInspectionTransactionsSql() . "
             WHERE (? = 1 OR (? <> '' AND branch = ?))
               AND (? = '' OR equipment = ?)
@@ -158,6 +170,7 @@ function getTransactionsInspectionPage($branch, $allBranches, $search, $equipmen
               AND (? = '' OR DATE(inspection_date) >= ?)
               AND (? = '' OR DATE(inspection_date) <= ?)
               AND (? = '' OR code LIKE CONCAT('%', ?, '%')
+                           OR category LIKE CONCAT('%', ?, '%')
                            OR location LIKE CONCAT('%', ?, '%'))
             ORDER BY $orderBy
             LIMIT ? OFFSET ?";
@@ -169,7 +182,7 @@ function getTransactionsInspectionPage($branch, $allBranches, $search, $equipmen
     }
 
     $stmt->bind_param(
-        'isssssssssssssii',
+        'issssssssssssssii',
         $allBranches,
         $branch,
         $branch,
@@ -181,6 +194,7 @@ function getTransactionsInspectionPage($branch, $allBranches, $search, $equipmen
         $dateFrom,
         $dateTo,
         $dateTo,
+        $search,
         $search,
         $search,
         $search,

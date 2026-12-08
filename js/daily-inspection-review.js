@@ -28,22 +28,66 @@
     setTimeout(() => notification.classList.add('d-none'), 3000);
   }
 
+  function renderReview(inspection, group, canEvaluate) {
+    currentInspection = { ...inspection, group, can_evaluate: !!canEvaluate };
+    text('dailyReviewInspector', group ? 'Multiple inspectors' : inspection.submitted_by);
+    text('dailyReviewBranch', inspection.branch);
+    text('dailyReviewLocation', group ? `${inspection.location_count || 0} location${Number(inspection.location_count) === 1 ? '' : 's'}` : inspection.location);
+    text('dailyReviewCategory', inspection.category);
+    text('dailyReviewCode', group ? 'Multiple equipment codes' : inspection.qr_code);
+    text('dailyReviewDate', inspection.submitted_at);
+    text('dailyReviewStatus', inspection.status || 'Pending');
+
+    const locations = {};
+    (inspection.items || []).forEach((item) => {
+      const key = group ? `${item.transaction_id}:${item.parameter_id}` : String(item.parameter_id);
+      const location = item.location || 'Unspecified location';
+      if (!locations[location]) locations[location] = {};
+      if (!locations[location][key]) locations[location][key] = { name: item.parameter_name, qrCode: item.qr_code, inspector: item.submitted_by, submittedAt: item.submitted_at, items: [] };
+      locations[location][key].items.push(item);
+    });
+    const checklist = document.getElementById('dailyReviewChecklist');
+    let parameterNumber = 0;
+    checklist.innerHTML = Object.entries(locations).map(([location, parameters]) => `
+      <section class="border rounded-3 mb-3 overflow-hidden">
+        <div class="bg-light px-3 py-2 fw-semibold"><i class="bi bi-geo-alt me-1"></i>${escapeHtml(location)}</div>
+        ${Object.values(parameters).map((parameter) => {
+          parameterNumber += 1;
+          return `<div class="border-top">
+            <div class="px-3 py-2"><strong>${parameterNumber}. ${escapeHtml(parameter.name)}</strong>${parameter.qrCode ? `<span class="small text-body-secondary ms-2">Code: ${escapeHtml(parameter.qrCode)}</span>` : ''}${group ? `<div class="small text-body-secondary mt-1">${escapeHtml(parameter.inspector || 'Unknown inspector')} &middot; ${escapeHtml(parameter.submittedAt || '')}</div>` : ''}</div>
+            <div class="list-group list-group-flush">${parameter.items.map((item) => `
+              <div class="list-group-item">
+                <div class="fw-semibold">${escapeHtml(item.what_to_check)}</div>
+                ${item.how_to_check ? `<div class="small text-body-secondary">How to Check: ${escapeHtml(item.how_to_check)}</div>` : ''}
+                <div class="small mt-1"><span class="badge ${item.status === 'Good' ? 'bg-success' : item.status === 'No Good' ? 'bg-danger' : item.status === 'N/A' ? 'bg-secondary' : 'bg-warning text-dark'}">${escapeHtml(item.status || 'Not recorded')}</span></div>
+              </div>`).join('')}</div>
+          </div>`;
+        }).join('')}
+      </section>`).join('') || '<p class="text-body-secondary mb-0">No checklist answers were found for this inspection.</p>';
+
+    const canAct = currentInspection.can_evaluate && String(inspection.status || 'pending').toLowerCase() === 'pending';
+    document.getElementById('dailyReviewActions').classList.toggle('d-none', !canAct);
+    document.getElementById('dailyReviewApprove').innerHTML = `<i class="bi bi-check-lg me-1"></i>${group ? 'Approve All' : 'Approve'}`;
+    document.getElementById('dailyReviewReject').innerHTML = `<i class="bi bi-x-lg me-1"></i>${group ? 'Reject All' : 'Reject'}`;
+    bootstrap.Modal.getOrCreateInstance(modalElement).show();
+  }
+
   function openDecision(decision) {
     if (!currentInspection || decisionSubmitting) return;
     currentDecision = decision;
     clearError('dailyDecisionError');
     text('dailyDecisionCategory', currentInspection.category);
     text('dailyDecisionLocation', currentInspection.location);
-    text('dailyDecisionInspector', currentInspection.submitted_by);
+    text('dailyDecisionInspector', currentInspection.group ? 'Multiple inspectors' : currentInspection.submitted_by);
     text('dailyInspectionDecisionTitle', decision === 'approved' ? 'Confirm Daily Inspection Approval' : 'Confirm Daily Inspection Rejection');
-    text('dailyDecisionMessage', decision === 'approved' ? 'Are you sure you want to approve this Daily Inspection?' : 'Are you sure you want to reject this Daily Inspection?');
+    text('dailyDecisionMessage', decision === 'approved' ? `Are you sure you want to ${currentInspection.group ? 'approve all pending submissions for' : 'approve'} this Daily Inspection${currentInspection.group ? ' category' : ''}?` : `Are you sure you want to ${currentInspection.group ? 'reject all pending submissions for' : 'reject'} this Daily Inspection${currentInspection.group ? ' category' : ''}?`);
     const reasonGroup = document.getElementById('dailyDecisionReasonGroup');
     const reason = document.getElementById('dailyDecisionReason');
     reasonGroup.classList.toggle('d-none', decision !== 'rejected');
     if (decision === 'approved') reason.value = '';
     const confirmButton = document.getElementById('dailyDecisionConfirm');
     confirmButton.className = `btn ${decision === 'approved' ? 'btn-success' : 'btn-danger'}`;
-    confirmButton.textContent = decision === 'approved' ? 'Confirm Approval' : 'Confirm Rejection';
+    confirmButton.textContent = decision === 'approved' ? (currentInspection.group ? 'Confirm Approve All' : 'Confirm Approval') : (currentInspection.group ? 'Confirm Reject All' : 'Confirm Rejection');
     bootstrap.Modal.getOrCreateInstance(decisionModalElement).show();
     if (decision === 'rejected') setTimeout(() => reason.focus(), 200);
   }
@@ -66,7 +110,19 @@
     closeButton.disabled = true;
     confirmButton.textContent = 'Processing…';
     try {
-      const body = new URLSearchParams({ action: 'evaluate', transaction_id: currentInspection.transaction_id, decision: currentDecision, rejection_reason: reason.value.trim() });
+      const body = new URLSearchParams(currentInspection.group ? {
+        action: 'evaluateGroup',
+        category: currentInspection.category,
+        branch: currentInspection.branch,
+        inspection_date: currentInspection.inspection_date,
+        decision: currentDecision,
+        rejection_reason: reason.value.trim()
+      } : {
+        action: 'evaluate',
+        transaction_id: currentInspection.transaction_id,
+        decision: currentDecision,
+        rejection_reason: reason.value.trim()
+      });
       const response = await fetch('backend/controller/DailyInspectionController.php', { method: 'POST', body });
       const payload = await response.json();
       if (!response.ok || !payload.success) throw new Error(payload.message || 'Daily Inspection could not be evaluated.');
@@ -81,7 +137,7 @@
       confirmButton.disabled = false;
       cancelButton.disabled = false;
       closeButton.disabled = false;
-      confirmButton.textContent = currentDecision === 'approved' ? 'Confirm Approval' : 'Confirm Rejection';
+      confirmButton.textContent = currentDecision === 'approved' ? (currentInspection.group ? 'Confirm Approve All' : 'Confirm Approval') : (currentInspection.group ? 'Confirm Reject All' : 'Confirm Rejection');
     }
   }
 
@@ -92,36 +148,21 @@
       const payload = await response.json();
       if (!response.ok || !payload.success || !payload.inspection) throw new Error(payload.message || 'Unable to load Daily Inspection details.');
 
-      const inspection = payload.inspection;
-      currentInspection = { ...inspection, transaction_id: Number(transactionId), can_evaluate: !!payload.can_evaluate };
-      text('dailyReviewInspector', inspection.submitted_by);
-      text('dailyReviewBranch', inspection.branch);
-      text('dailyReviewLocation', inspection.location);
-      text('dailyReviewCategory', inspection.category);
-      text('dailyReviewCode', inspection.qr_code);
-      text('dailyReviewDate', inspection.submitted_at);
-      text('dailyReviewStatus', inspection.status);
-
-      const parameters = {};
-      (inspection.items || []).forEach((item) => {
-        const key = String(item.parameter_id);
-        if (!parameters[key]) parameters[key] = { name: item.parameter_name, location: item.location, items: [] };
-        parameters[key].items.push(item);
-      });
-      const checklist = document.getElementById('dailyReviewChecklist');
-      checklist.innerHTML = Object.values(parameters).map((parameter, index) => `
-        <section class="border rounded-3 mb-3 overflow-hidden">
-          <div class="bg-light px-3 py-2"><strong>${index + 1}. ${escapeHtml(parameter.name)}</strong>${parameter.location ? `<span class="small text-body-secondary ms-2">${escapeHtml(parameter.location)}</span>` : ''}</div>
-          <div class="list-group list-group-flush">${parameter.items.map((item) => `
-            <div class="list-group-item">
-              <div class="fw-semibold">${escapeHtml(item.what_to_check)}</div>
-              ${item.how_to_check ? `<div class="small text-body-secondary">How to Check: ${escapeHtml(item.how_to_check)}</div>` : ''}
-              <div class="small mt-1"><span class="badge ${item.status === 'Good' ? 'bg-success' : item.status === 'No Good' ? 'bg-danger' : item.status === 'N/A' ? 'bg-secondary' : 'bg-warning text-dark'}">${escapeHtml(item.status || 'Not recorded')}</span></div>
-            </div>`).join('')}</div>
-        </section>`).join('') || '<p class="text-body-secondary mb-0">No checklist answers were found for this inspection.</p>';
-
-      document.getElementById('dailyReviewActions').classList.toggle('d-none', !currentInspection.can_evaluate || String(currentInspection.status).toLowerCase() !== 'pending');
+      renderReview({ ...payload.inspection, transaction_id: Number(transactionId) }, false, payload.can_evaluate);
+    } catch (error) {
+      showError('dailyReviewError', error.message);
       bootstrap.Modal.getOrCreateInstance(modalElement).show();
+    }
+  };
+
+  window.viewDailyInspectionGroup = async (category, branch, inspectionDate, status = 'pending') => {
+    clearError('dailyReviewError');
+    try {
+      const query = new URLSearchParams({ action: 'getGroupReview', category, branch, inspection_date: inspectionDate, status });
+      const response = await fetch(`backend/controller/DailyInspectionController.php?${query}`);
+      const payload = await response.json();
+      if (!response.ok || !payload.success || !payload.inspection) throw new Error(payload.message || 'Unable to load Daily Inspection submissions.');
+      renderReview(payload.inspection, true, payload.can_evaluate);
     } catch (error) {
       showError('dailyReviewError', error.message);
       bootstrap.Modal.getOrCreateInstance(modalElement).show();

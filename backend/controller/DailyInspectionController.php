@@ -19,6 +19,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['action'] ?? '') === 'getRevi
     echo json_encode(array('success' => true, 'inspection' => $inspection, 'can_evaluate' => in_array($role, array('admin', 'super admin'), true)));
     exit;
 }
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['action'] ?? '') === 'getGroupReview') {
+    $role = strtolower(trim((string)($_SESSION['Role'] ?? '')));
+    $category = trim((string)($_GET['category'] ?? ''));
+    $branch = trim((string)($_GET['branch'] ?? ''));
+    $inspectionDate = trim((string)($_GET['inspection_date'] ?? ''));
+    $status = strtolower(trim((string)($_GET['status'] ?? 'pending')));
+    if (!in_array($role, array('admin', 'inspector', 'super admin'), true) || $category === '' || $branch === '' || $inspectionDate === '') {
+        http_response_code(403);
+        echo json_encode(array('success' => false, 'message' => 'Access denied.'));
+        exit;
+    }
+    $inspection = dailyInspectionGroupReview($category, $branch, $inspectionDate, $status, $role, trim((string)($_SESSION['Branch'] ?? '')));
+    if (!$inspection) {
+        http_response_code(404);
+        echo json_encode(array('success' => false, 'message' => 'Pending Daily Inspection submissions were not found or are unavailable.'));
+        exit;
+    }
+    echo json_encode(array('success' => true, 'inspection' => $inspection, 'can_evaluate' => in_array($role, array('admin', 'super admin'), true)));
+    exit;
+}
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'evaluate') {
     $role = strtolower(trim((string)($_SESSION['Role'] ?? '')));
     if (!in_array($role, array('admin', 'super admin'), true)) {
@@ -29,6 +49,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'evalu
     try {
         $result = dailyInspectionEvaluate(
             (int)($_POST['transaction_id'] ?? 0),
+            (string)($_POST['decision'] ?? ''),
+            trim((string)($_SESSION['EmployeeName'] ?? '')),
+            (string)($_POST['rejection_reason'] ?? ''),
+            $role,
+            trim((string)($_SESSION['Branch'] ?? ''))
+        );
+        echo json_encode(array('success' => true, 'result' => $result));
+    } catch (Throwable $error) {
+        http_response_code(422);
+        echo json_encode(array('success' => false, 'message' => $error->getMessage()));
+    }
+    exit;
+}
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'evaluateGroup') {
+    $role = strtolower(trim((string)($_SESSION['Role'] ?? '')));
+    if (!in_array($role, array('admin', 'super admin'), true)) {
+        http_response_code(403);
+        echo json_encode(array('success' => false, 'message' => 'You are not allowed to evaluate Daily Inspections.'));
+        exit;
+    }
+    try {
+        $result = dailyInspectionEvaluateGroup(
+            (string)($_POST['category'] ?? ''),
+            (string)($_POST['branch'] ?? ''),
+            (string)($_POST['inspection_date'] ?? ''),
             (string)($_POST['decision'] ?? ''),
             trim((string)($_SESSION['EmployeeName'] ?? '')),
             (string)($_POST['rejection_reason'] ?? ''),

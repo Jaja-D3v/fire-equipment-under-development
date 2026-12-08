@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../model/ScanQRCodeModel.php';
 require_once __DIR__ . '/../model/ChemicalSpillKitModel.php';
+require_once __DIR__ . '/../model/DailyInspectionModel.php';
 require_once __DIR__ . '/../authentication/SessionChecker.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
@@ -175,7 +176,7 @@ if ($action === 'getDailyInspectionInfo') {
     }
     $allowed = false; foreach ($locations as $row) if (strcasecmp($row['location'], $location) === 0) $allowed = true;
     if (!$allowed) { echo json_encode(array('success'=>false,'message'=>'The selected location does not match this QR code.')); exit; }
-    echo json_encode(array('success' => true, 'equipmentType' => 'DAILY_INSPECTION', 'data' => array('code'=>$code,'branch'=>$branch,'location'=>$location,'items'=>getDailyInspectionLocationChecklist($branch,$location))));
+    echo json_encode(array('success' => true, 'equipmentType' => 'DAILY_INSPECTION', 'data' => array('code'=>$code,'branch'=>$branch,'location'=>$location,'items'=>getDailyInspectionLocationChecklist($branch,$location),'no_work_categories'=>dailyInspectionNoWorkCategories($branch))));
     exit;
 }
 

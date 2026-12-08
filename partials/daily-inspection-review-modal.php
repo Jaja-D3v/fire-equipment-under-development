@@ -795,6 +795,49 @@
     color: #34c759 !important;
   }
 
+  /* Compact typography for the Daily Inspection review workflow. */
+  #dailyInspectionReviewModal .modal-title,
+  #dailyInspectionDecisionModal .modal-title {
+    font-size: 19px;
+  }
+
+  #dailyInspectionReviewModal .modal-header .small,
+  #dailyInspectionReviewModal dl dt,
+  #dailyInspectionReviewModal dl dd,
+  #dailyInspectionDecisionModal .modal-body .bg-light>div,
+  #dailyDecisionReasonGroup .form-label,
+  #dailyReviewError,
+  #dailyDecisionError {
+    font-size: 12px;
+  }
+
+  #dailyReviewStatus .badge,
+  #dailyReviewChecklist .table th,
+  #dailyReviewChecklist .badge {
+    font-size: 10px;
+  }
+
+  #dailyReviewChecklist,
+  #dailyReviewChecklist .card-header,
+  #dailyDecisionMessage,
+  #dailyDecisionReason,
+  #dailyInspectionEvaluationSuccess #dailyEvaluationSuccessTitle {
+    font-size: 13px;
+  }
+
+  #dailyReviewChecklist .table,
+  #dailyReviewChecklist .list-group-item,
+  #dailyReviewChecklist .small,
+  #dailyInspectionReviewModal .btn,
+  #dailyInspectionDecisionModal .btn,
+  #dailyDecisionReason::placeholder {
+    font-size: 12px;
+  }
+
+  #dailyInspectionEvaluationSuccess #dailyEvaluationSuccessText {
+    font-size: 11px;
+  }
+
   /* =====================================================
    REDUCED MOTION ACCESSIBILITY
    ===================================================== */
