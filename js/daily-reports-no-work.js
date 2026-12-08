@@ -81,8 +81,10 @@
             throw new Error(
               payload.message || "No Work schedule could not be removed.",
             );
-          bootstrap.Modal.getInstance(modalElement).hide();
-          window.location.reload();
+          const message = document.getElementById("dailyReportsRemoveNwError");
+          message.textContent = "No Work schedule removed successfully.";
+          message.className = "alert alert-success";
+          setTimeout(() => window.location.reload(), 800);
         } catch (error) {
           const message = document.getElementById("dailyReportsRemoveNwError");
           message.textContent = error.message;

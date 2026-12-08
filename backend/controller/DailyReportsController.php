@@ -46,9 +46,14 @@ try {
         }
         dailyReportsNoWorkSave($form, $date, $reason, trim((string)$_SESSION['EmployeeName']), (int)($_POST['id'] ?? 0));
     } elseif ($action === 'remove_nw') {
-        if (!dailyReportsNoWorkRemove($form, $date)) throw new RuntimeException('No Work record not found.');
+        $removal = dailyReportsNoWorkRemove($form, $date);
+        if (!$removal['success']) {
+            throw new RuntimeException($removal['reason'] === 'not_found'
+                ? 'No Work record not found.'
+                : 'Unable to remove the No Work record.');
+        }
     } else throw new RuntimeException('Invalid action.');
-    echo json_encode(array('success' => true));
+    echo json_encode(array('success' => true, 'removed' => isset($removal) ? $removal['affected_rows'] : 0));
 } catch (Throwable $e) {
     http_response_code(422);
     echo json_encode(array('success' => false, 'message' => $e->getMessage()));

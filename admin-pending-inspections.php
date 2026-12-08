@@ -226,10 +226,13 @@ $approvedExportIdString = implode(',', $approvedExportIds);
                                     <?php foreach ($inspectionRecords as $record): ?>
                                         <?php
                                         $recordStatus = ucfirst(strtolower((string) $record['status']));
-                                        $recordDate = $record['inspection_date'] ? strtotime($record['inspection_date']) : false;
+                                        $recordGroupDate = $record['inspection_date'] ? strtotime($record['inspection_date']) : false;
+                                        $recordDate = $record['equipment'] === 'Daily Inspection'
+                                            ? ($record['submitted_at'] ? strtotime($record['submitted_at']) : false)
+                                            : $recordGroupDate;
                                         $recordIcon = $record['equipment'] === 'Chemical Spill Kit' ? 'bi bi-box-seam' : ($record['equipment'] === 'Daily Inspection' ? 'bi bi-clipboard2-check' : 'bi bi-fire');
                                         ?>
-                                        <tr data-code="<?= escapeTransactionsValue($record['code']) ?>" data-equipment="<?= escapeTransactionsValue($record['equipment']) ?>" data-location="<?= escapeTransactionsValue($record['location']) ?>" data-date="<?= $recordDate ? date('Y-m-d', $recordDate) : '' ?>" data-status="<?= escapeTransactionsValue($recordStatus) ?>" data-branch="<?= escapeTransactionsValue($record['branch']) ?>">
+                                        <tr data-code="<?= escapeTransactionsValue($record['code']) ?>" data-equipment="<?= escapeTransactionsValue($record['equipment']) ?>" data-location="<?= escapeTransactionsValue($record['location']) ?>" data-date="<?= $recordGroupDate ? date('Y-m-d', $recordGroupDate) : '' ?>" data-status="<?= escapeTransactionsValue($recordStatus) ?>" data-branch="<?= escapeTransactionsValue($record['branch']) ?>">
                                             <td><span class="inspection-code"><?= escapeTransactionsValue($record['equipment'] === 'Daily Inspection' ? $record['category'] : $record['code']) ?></span></td>
                                             <td>
                                                 <div class="inspection-equipment">
@@ -246,7 +249,7 @@ $approvedExportIdString = implode(',', $approvedExportIds);
                                                 <?php elseif ($record['equipment'] === 'Chemical Spill Kit'): ?>
                                                     <button type="button" class="inspection-view" data-inspection-id="<?= (int) $record['inspection_id'] ?>" data-status="<?= escapeTransactionsValue($recordStatus) ?>" onclick="viewChemicalSpillKitEvaluation(Number(this.dataset.inspectionId), this.dataset.status)"><i class="bi bi-eye"></i> View / Evaluate</button>
                                                 <?php else: ?>
-                                                    <button type="button" class="inspection-view" data-category="<?= escapeTransactionsValue($record['category']) ?>" data-branch="<?= escapeTransactionsValue($record['branch']) ?>" data-inspection-date="<?= $recordDate ? date('Y-m-d', $recordDate) : '' ?>" data-status="<?= escapeTransactionsValue(strtolower($recordStatus)) ?>" onclick="viewDailyInspectionGroup(this.dataset.category, this.dataset.branch, this.dataset.inspectionDate, this.dataset.status)"><i class="bi bi-eye"></i> View / Evaluate</button>
+                                                    <button type="button" class="inspection-view" data-category="<?= escapeTransactionsValue($record['category']) ?>" data-branch="<?= escapeTransactionsValue($record['branch']) ?>" data-inspection-date="<?= $recordGroupDate ? date('Y-m-d', $recordGroupDate) : '' ?>" data-status="<?= escapeTransactionsValue(strtolower($recordStatus)) ?>" onclick="viewDailyInspectionGroup(this.dataset.category, this.dataset.branch, this.dataset.inspectionDate, this.dataset.status)"><i class="bi bi-eye"></i> View / Evaluate</button>
                                                 <?php endif; ?>
                                             </td>
                                         </tr>

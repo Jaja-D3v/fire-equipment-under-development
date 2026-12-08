@@ -114,10 +114,18 @@ function dailyReportsNoWorkSave($form, $date, $reason, $actor, $id = 0)
 function dailyReportsNoWorkRemove($form, $date)
 {
     global $conn;
-    $stmt = mysqli_prepare($conn, 'DELETE n FROM daily_inspection_no_work_dates n INNER JOIN daily_inspection_category_tbl c ON c.category_id=n.category_id WHERE c.category=? AND n.branch=? AND n.no_work_date=?');
-    mysqli_stmt_bind_param($stmt, 'sss', $form['category'], $form['branch'], $date);
-    mysqli_stmt_execute($stmt);
-    $ok = mysqli_stmt_affected_rows($stmt) === 1;
-    mysqli_stmt_close($stmt);
-    return $ok;
+    try {
+        $stmt = mysqli_prepare($conn, 'DELETE n FROM daily_inspection_no_work_dates n INNER JOIN daily_inspection_category_tbl c ON c.category_id=n.category_id WHERE c.category=? AND n.branch=? AND n.no_work_date=?');
+        mysqli_stmt_bind_param($stmt, 'sss', $form['category'], $form['branch'], $date);
+        mysqli_stmt_execute($stmt);
+        $affectedRows = mysqli_stmt_affected_rows($stmt);
+        mysqli_stmt_close($stmt);
+        return array(
+            'success' => $affectedRows > 0,
+            'affected_rows' => $affectedRows,
+            'reason' => $affectedRows > 0 ? 'deleted' : 'not_found'
+        );
+    } catch (Throwable $error) {
+        return array('success' => false, 'affected_rows' => 0, 'reason' => 'error');
+    }
 }
