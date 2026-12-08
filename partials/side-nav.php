@@ -261,7 +261,7 @@
     <li class="nav-item">
       <a class="nav-link" href="daily-reports.php">
         <i class="nav-icon fa-solid fa-list-check"></i>
-        Daily Calendar Maintenance
+        Daily Inspection Reports
       </a>
     </li>
 

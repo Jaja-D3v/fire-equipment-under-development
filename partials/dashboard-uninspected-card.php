@@ -14,7 +14,10 @@ $uninspectedMismatch = $initialData && $uninspectedBreakdownSum !== $summary['no
     <div class="dash-uninspected-back d-flex flex-column gap-1 p-2 p-sm-3" id="dashboardUninspectedBack" aria-hidden="true" hidden inert>
         <div class="dash-uninspected-back-heading d-flex align-items-start gap-2 flex-shrink-0">
             <i class="bi bi-clock flex-shrink-0" aria-hidden="true"></i>
-            <div><h3>Equipment Not Yet Inspected</h3><p>Breakdown by equipment type</p></div>
+            <div>
+                <h3>Equipment Not Yet Inspected</h3>
+                <p>Breakdown by equipment type</p>
+            </div>
         </div>
         <p class="dash-uninspected-total d-flex justify-content-between align-items-center gap-2 px-2 py-1 flex-shrink-0"><span>Total Uninspected</span><b data-summary="not_inspected"><?= number_format($summary['not_inspected']) ?></b></p>
         <!-- Only this flexible list scrolls; the header, total, and Back button stay visible. -->

@@ -90,3 +90,474 @@
     font-size: .5rem;
   }
 }
+
+
+
+/* ==========================================
+   SOFT iOS GLASS — SUBTLE COLOR PALETTE
+========================================== */
+
+:root {
+  --glass-blue: #668bbf;
+  --glass-blue-light: #edf3fa;
+  --glass-text: #303b4b;
+  --glass-muted: #8993a1;
+  --glass-border: rgba(220, 225, 232, 0.75);
+  --glass-shadow: 0 5px 20px rgba(35, 45, 60, 0.035);
+}
+
+/* Soft neutral background */
+main.body {
+  background: #f4f5f7 !important;
+}
+
+/* Main panel */
+main.body .container-fluid>.bg-white {
+  background: rgba(251, 253, 255, 0.956) !important;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.9) !important;
+  box-shadow: var(--glass-shadow);
+}
+
+/* Typography */
+main.body h3,
+main.body h5,
+#calendarTitle,
+#selectedDateTitle {
+  color: #303b4b;
+}
+
+main.body p.text-body-secondary {
+  color: #929ba8 !important;
+}
+
+/* Filters */
+main.body .form-select,
+main.body input[type="month"] {
+  background: rgba(250, 251, 252, 0.85);
+  border: 1px solid #e8ebef;
+  color: #465365;
+  box-shadow: none;
+}
+
+main.body .form-select:focus,
+main.body input[type="month"]:focus {
+  background: #fff;
+  border-color: #b7c9df;
+  box-shadow: 0 0 0 3px rgba(102, 139, 191, 0.08);
+}
+
+/* Navigation */
+main.body a.btn-outline-primary {
+  background: rgba(255, 255, 255, 0.75);
+  border-color: #e5e9ef;
+  color: #668bbf;
+  box-shadow: none;
+}
+
+main.body a.btn-outline-primary:hover {
+  background: #f4f7fb;
+  border-color: #d5dfeb;
+  color: #557ba9;
+  transform: none;
+}
+
+/* Calendar cards */
+#dailyCalendar>div>* {
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(222, 226, 232, 0.85);
+  box-shadow: 0 2px 8px rgba(35, 45, 60, 0.025);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+#dailyCalendar>div>*:hover {
+  background: rgba(255, 255, 255, 0.95);
+  border-color: #cbd6e3;
+  box-shadow: 0 3px 10px rgba(35, 45, 60, 0.04);
+  transform: none;
+}
+
+/* Selected date */
+#dailyCalendar .active,
+#dailyCalendar .selected,
+#dailyCalendar [aria-pressed="true"] {
+  background: #edf3fa !important;
+  border: 1px solid #a9bfd9 !important;
+  box-shadow: 0 0 0 2px rgba(102, 139, 191, 0.06);
+}
+
+/* Calendar badges */
+#dailyCalendar .badge,
+main.body .small.mt-3 .badge {
+  box-shadow: none;
+}
+
+/* Records */
+#dailyDateRecords>* {
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid rgba(225, 229, 235, 0.9) !important;
+  box-shadow: 0 2px 8px rgba(35, 45, 60, 0.025);
+}
+
+#dailyDateRecords>*:hover {
+  background: #fff;
+  border-color: #d4deea !important;
+  box-shadow: 0 3px 10px rgba(35, 45, 60, 0.04);
+  transform: none;
+}
+
+/* Record links */
+#dailyDateRecords a {
+  color: #668bbf;
+}
+
+#dailyDateRecords a:hover {
+  color: #4f729e;
+}
+
+/* No Work button */
+#setNoWork {
+  background: #668bbf;
+  border: 1px solid #668bbf;
+  box-shadow: 0 3px 9px rgba(70, 105, 150, 0.12);
+}
+
+#setNoWork:hover {
+  background: #587da9;
+  box-shadow: 0 4px 10px rgba(70, 105, 150, 0.15);
+  transform: none;
+}
+
+/* Modal */
+#nwModal .modal-content,
+#dailyInspectionReviewModal .modal-content {
+  background: rgba(250, 251, 253, 0.94);
+  box-shadow: 0 12px 35px rgba(35, 45, 60, 0.12);
+}
+
+#nwModal .modal-header,
+#dailyInspectionReviewModal .modal-header,
+#nwModal .modal-footer {
+  background: rgba(255, 255, 255, 0.7);
+}
+
+/* Remove unnecessary strong transitions */
+#dailyCalendar>div>*,
+#dailyDateRecords>* {
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+
+/* WEEKDAY HEADERS — SUBTLE GLASS CARDS */
+#dailyCalendar> :nth-child(-n+7) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 10px 6px;
+  margin-bottom: 2px;
+  border: 1px solid rgba(222, 226, 232, 0.8);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.68);
+  color: #778292;
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.2px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 2px 7px rgba(35, 45, 60, 0.025);
+}
+
+
+
+/* =====================================================
+   DAILY REPORTS — SOFT iOS GLASS CALENDAR
+   Based on actual daily-reports.js markup
+===================================================== */
+
+:root {
+  --dr-text: #354052;
+  --dr-muted: #8993a1;
+  --dr-blue: #718eaf;
+  --dr-blue-bg: #edf3f9;
+  --dr-border: #e8ebef;
+  --dr-glass: rgba(255, 255, 255, 0.76);
+}
+
+/* CALENDAR GRID */
+#dailyCalendar.daily-reports-calendar {
+  display: grid !important;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 18px !important;
+}
+
+/* WEEKDAY HEADER */
+.daily-calendar-weekday {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 8px 4px;
+
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(228, 232, 238, 0.9);
+  border-radius: 12px;
+
+  color: #7e8998;
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.2px;
+
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+
+  box-shadow: 0 2px 6px rgba(40, 50, 65, 0.025);
+}
+
+/* EMPTY CALENDAR CELLS */
+.daily-calendar-blank {
+  min-width: 0;
+}
+
+/* DATE CARDS */
+.daily-calendar-day {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+
+  width: 100%;
+  min-width: 0;
+  min-height: 82px;
+  padding: 11px 12px;
+
+  border: 1px solid rgba(225, 229, 235, 0.95);
+  border-radius: 15px;
+
+  background: var(--dr-glass);
+  color: var(--dr-text);
+
+  text-align: left;
+  cursor: pointer;
+
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+
+  box-shadow:
+    0 2px 8px rgba(40, 50, 65, 0.025),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+/* DATE NUMBER */
+.daily-calendar-day-number {
+  color: #3c4859;
+  font-size: 0.9rem;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+/* HOVER */
+.daily-calendar-day:hover {
+  background: rgba(255, 255, 255, 0.98);
+  border-color: #d5dce5;
+  box-shadow: 0 4px 12px rgba(40, 50, 65, 0.045);
+}
+
+/* SELECTED DATE */
+.daily-calendar-day.is-selected {
+  background: #edf3f9;
+  border: 1px solid #aebfd2;
+  box-shadow:
+    0 0 0 2px rgba(113, 142, 175, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.daily-calendar-day.is-selected .daily-calendar-day-number {
+  color: #496b91;
+}
+
+/* STATUS BADGES */
+.daily-calendar-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  min-height: 19px;
+  padding: 3px 7px;
+
+  border: none;
+  border-radius: 6px;
+
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.1px;
+  box-shadow: none;
+}
+
+/* Softer status colors */
+.daily-calendar-status.bg-secondary {
+  background: #89939e !important;
+  color: #fff !important;
+}
+
+.daily-calendar-status.bg-warning {
+  background: #f5e7b5 !important;
+  color: #78601e !important;
+}
+
+.daily-calendar-status.bg-success {
+  background: #d9eee3 !important;
+  color: #347454 !important;
+}
+
+.daily-calendar-status.bg-danger {
+  background: #f5dfe1 !important;
+  color: #a34d56 !important;
+}
+
+/* STATUS LEGEND */
+main.body .small.mt-3 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  color: var(--dr-muted);
+  font-size: 0.78rem;
+}
+
+main.body .small.mt-3 .badge {
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 0.67rem;
+  font-weight: 700;
+  box-shadow: none;
+}
+
+/* SELECTED DATE HEADING */
+#selectedDateTitle {
+  margin-top: 5px;
+  margin-bottom: 15px;
+  padding-bottom: 13px;
+
+  color: var(--dr-text);
+  font-size: 1.08rem;
+  font-weight: 700;
+
+  border-bottom: 1px solid #eaedf1;
+}
+
+/* INSPECTION RECORD CARDS */
+#dailyDateRecords>div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  min-height: 49px;
+  padding: 11px 14px !important;
+
+  background: rgba(255, 255, 255, 0.76);
+  border: 1px solid var(--dr-border) !important;
+  border-radius: 13px !important;
+
+  color: #566273;
+  font-size: 0.85rem;
+
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+
+  box-shadow: 0 2px 7px rgba(40, 50, 65, 0.025);
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+#dailyDateRecords>div:hover {
+  background: #fff;
+  border-color: #d8e0e9 !important;
+}
+
+/* RECORD STATUS */
+#dailyDateRecords .badge {
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 0.66rem;
+  font-weight: 700;
+}
+
+/* VIEW DETAILS */
+#dailyDateRecords .btn-link {
+  padding: 2px 4px;
+  color: #6687ad;
+  font-size: 0.8rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+#dailyDateRecords .btn-link:hover {
+  color: #496d96;
+  text-decoration: underline;
+}
+
+/* NO WORK BUTTON */
+#setNoWork {
+  padding: 10px 18px;
+  min-height: 42px;
+
+  background: #718eaf;
+  border: 1px solid #718eaf;
+  border-radius: 11px;
+
+  color: #fff;
+  font-size: 0.83rem;
+  font-weight: 650;
+
+  box-shadow: 0 3px 9px rgba(80, 110, 145, 0.12);
+}
+
+#setNoWork:hover {
+  background: #627f9f;
+  border-color: #627f9f;
+}
+
+/* RESPONSIVE */
+@media (max-width: 767.98px) {
+  #dailyCalendar.daily-reports-calendar {
+    gap: 5px;
+  }
+
+  .daily-calendar-weekday {
+    min-height: 34px;
+    padding: 5px 2px;
+    font-size: 0.68rem;
+    border-radius: 9px;
+  }
+
+  .daily-calendar-day {
+    min-height: 65px;
+    padding: 7px 6px;
+    border-radius: 10px;
+  }
+
+  .daily-calendar-day-number {
+    font-size: 0.8rem;
+  }
+
+  .daily-calendar-status {
+    padding: 3px 5px;
+    font-size: 0.57rem;
+  }
+
+  #dailyDateRecords>div {
+    gap: 6px;
+    padding: 10px !important;
+    font-size: 0.78rem;
+  }
+}
