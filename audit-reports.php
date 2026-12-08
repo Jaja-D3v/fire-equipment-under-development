@@ -4,6 +4,9 @@
 <?php include __DIR__ . '/partials/header.php'; ?>
 <body>
 <link rel="stylesheet" href="css/audit-reports.css">
+<style>
+    #audit-fields .form-label { font-size: .75rem; white-space: nowrap; }
+</style>
 <?php include __DIR__ . '/partials/side-nav.php'; ?>
 <div class="wrapper d-flex flex-column min-vh-100">
     <?php include __DIR__ . '/partials/header-nav.php'; ?>
@@ -23,9 +26,10 @@
                             <form id="audit-form">
                                 <fieldset id="audit-fields" disabled>
                                     <div class="row g-3">
-                                        <div class="col-12 col-sm-5"><label class="form-label" for="audit-equipment">Equipment Type</label><select id="audit-equipment" name="equipment" class="form-select" required></select></div>
-                                        <div class="col-12 col-sm-3"><label class="form-label" for="audit-year">Reporting Year</label><select id="audit-year" name="year" class="form-select" required></select></div>
-                                        <div class="col-12 col-sm-4"><label class="form-label" for="audit-branch">Branch / Location</label><select id="audit-branch" name="branch" class="form-select" required></select></div>
+                                        <div class="col-12 col-sm-4"><label class="form-label" for="audit-equipment">Equipment Type</label><select id="audit-equipment" name="equipment" class="form-select" required></select></div>
+                                        <div id="audit-category-field" class="col-12 col-sm-4 d-none"><label class="form-label" for="audit-category">Daily Inspection Category</label><select id="audit-category" name="category" class="form-select" disabled></select></div>
+                                        <div class="col-12 col-sm-2"><label class="form-label" for="audit-year">Reporting Year</label><select id="audit-year" name="year" class="form-select" required></select></div>
+                                        <div class="col-12 col-sm-2"><label class="form-label" for="audit-branch">Branch / Location</label><select id="audit-branch" name="branch" class="form-select" required></select></div>
                                     </div>
                                     <div class="d-flex flex-wrap gap-2 mt-3">
                                         <button type="submit" class="btn btn-primary"><i class="bi bi-bar-chart-fill me-2" aria-hidden="true"></i>Generate Report</button>

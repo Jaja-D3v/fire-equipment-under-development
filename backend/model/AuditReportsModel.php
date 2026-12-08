@@ -12,7 +12,9 @@ function auditReportOptions()
         UNION SELECT TRIM(branch) AS value FROM fire_extinguishers_tbl
         WHERE archived = 0 AND TRIM(branch) <> ''
         UNION SELECT TRIM(branch) AS value FROM chemical_spill_kit_materials_inventory_tbl
-        WHERE archived = 0 AND TRIM(branch) <> '' ORDER BY value");
+        WHERE archived = 0 AND TRIM(branch) <> ''
+        UNION SELECT TRIM(branch) AS value FROM daily_inspection_category_tbl
+        WHERE active = 1 AND TRIM(branch) <> '' ORDER BY value");
     if (!$branchResult) {
         throw new RuntimeException('Could not load annual report branches: ' . mysqli_error($conn));
     }
@@ -27,6 +29,16 @@ function auditReportOptions()
             SELECT YEAR(inspection_date) AS report_year
             FROM chemical_spill_kit_inspection_tbl
             WHERE inspection_date >= '1900-01-01'
+            UNION ALL
+            SELECT YEAR(COALESCE(r.inspection_date, t.submitted_at)) AS report_year
+            FROM transactions_tbl t
+            LEFT JOIN daily_inspection_roster_tbl r ON r.transaction_id = t.transaction_id
+            WHERE t.transaction_type = 'daily_inspection'
+              AND COALESCE(r.inspection_date, DATE(t.submitted_at)) >= '1900-01-01'
+            UNION ALL
+            SELECT YEAR(no_work_date) AS report_year
+            FROM daily_inspection_no_work_dates
+            WHERE no_work_date >= '1900-01-01'
         ) report_years");
     if (!$rangeResult) {
         throw new RuntimeException('Could not load annual report years: ' . mysqli_error($conn));
@@ -38,11 +50,96 @@ function auditReportOptions()
     return [
         'equipment' => [
             ['value' => 'fire-extinguisher', 'label' => 'Fire Extinguisher', 'available' => true],
-            ['value' => 'chemical-spill-kit', 'label' => 'Chemical Spill Kit', 'available' => true]
+            ['value' => 'chemical-spill-kit', 'label' => 'Chemical Spill Kit', 'available' => true],
+            ['value' => 'daily-inspection', 'label' => 'Daily Inspection', 'available' => true]
         ],
+        'daily_categories' => auditDailyInspectionCategories(),
         'branches' => array_column($branches, 'value'),
         'years' => range($current, $first),
         'current_year' => $current
+    ];
+}
+
+function auditDailyInspectionCategories()
+{
+    global $conn;
+    $result = mysqli_query($conn, "SELECT category, branch
+        FROM daily_inspection_category_tbl
+        WHERE active = 1 AND TRIM(category) <> '' AND TRIM(branch) <> ''
+        GROUP BY category, branch
+        ORDER BY branch, category");
+    if (!$result) throw new RuntimeException('Could not load Daily Inspection categories: ' . mysqli_error($conn));
+    $rows = mysqli_fetch_all($result, MYSQLI_ASSOC);
+    mysqli_free_result($result);
+    return $rows;
+}
+
+function auditGetDailyInspectionAnnualReport($year, $branch, $category)
+{
+    global $conn;
+    $parametersSql = "SELECT c.category_id, c.category, c.branch, c.location,
+            p.id AS parameter_id, p.parameter
+        FROM daily_inspection_category_tbl c
+        INNER JOIN daily_parameter_tbl p ON p.category_id = c.category_id AND p.active = 1
+        WHERE c.active = 1 AND c.category = ? AND c.branch = ?
+        ORDER BY c.location, p.id";
+    $stmt = mysqli_prepare($conn, $parametersSql);
+    mysqli_stmt_bind_param($stmt, 'ss', $category, $branch);
+    mysqli_stmt_execute($stmt);
+    $rows = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
+    mysqli_stmt_close($stmt);
+
+    $start = sprintf('%04d-01-01', $year);
+    $end = sprintf('%04d-01-01', $year + 1);
+    $statusSql = "SELECT t.parameter_id, DATE(COALESCE(r.inspection_date, t.submitted_at)) AS inspection_date,
+            CASE
+                WHEN SUM(CASE WHEN LOWER(t.status) = 'approved' THEN 1 ELSE 0 END) > 0 THEN 'approved'
+                WHEN SUM(CASE WHEN LOWER(t.status) = 'pending' THEN 1 ELSE 0 END) > 0 THEN 'pending'
+            END AS indicator
+        FROM transactions_tbl t
+        LEFT JOIN daily_inspection_roster_tbl r ON r.transaction_id = t.transaction_id
+        WHERE t.transaction_type = 'daily_inspection' AND LOWER(t.status) IN ('approved', 'pending')
+          AND t.category = ? AND t.branch = ?
+          AND DATE(COALESCE(r.inspection_date, t.submitted_at)) >= ?
+          AND DATE(COALESCE(r.inspection_date, t.submitted_at)) < ?
+        GROUP BY t.parameter_id, DATE(COALESCE(r.inspection_date, t.submitted_at))";
+    $stmt = mysqli_prepare($conn, $statusSql);
+    mysqli_stmt_bind_param($stmt, 'ssss', $category, $branch, $start, $end);
+    mysqli_stmt_execute($stmt);
+    $inspectionStatuses = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
+    mysqli_stmt_close($stmt);
+
+    $nwSql = "SELECT DISTINCT n.no_work_date
+        FROM daily_inspection_no_work_dates n
+        INNER JOIN daily_inspection_category_tbl c ON c.category_id = n.category_id
+        WHERE c.active = 1 AND c.category = ? AND n.branch = ?
+          AND n.no_work_date >= ? AND n.no_work_date < ?";
+    $stmt = mysqli_prepare($conn, $nwSql);
+    mysqli_stmt_bind_param($stmt, 'ssss', $category, $branch, $start, $end);
+    mysqli_stmt_execute($stmt);
+    $noWork = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
+    mysqli_stmt_close($stmt);
+
+    $statusByParameter = [];
+    $approvedCount = 0;
+    foreach ($inspectionStatuses as $item) {
+        $statusByParameter[(int) $item['parameter_id']][$item['inspection_date']] = $item['indicator'];
+        if ($item['indicator'] === 'approved') $approvedCount++;
+    }
+    $noWorkDates = array_fill_keys(array_column($noWork, 'no_work_date'), true);
+    foreach ($rows as &$row) {
+        $row['indicators'] = $statusByParameter[(int) $row['parameter_id']] ?? [];
+    }
+    unset($row);
+    return [
+        'rows' => $rows,
+        'category' => $category,
+        'branch' => $branch,
+        'no_work_dates' => $noWorkDates,
+        'total_equipment' => count($rows),
+        'completed' => $approvedCount,
+        'missing' => 0,
+        'monthly_summary' => []
     ];
 }
 

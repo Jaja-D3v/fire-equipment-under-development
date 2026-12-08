@@ -248,6 +248,28 @@
         document.getElementById(id).add(option);
     }
 
+    function updateDailyInspectionCategories() {
+        if (!defaults) return;
+        const equipment = document.getElementById('audit-equipment').value;
+        const branch = document.getElementById('audit-branch').value;
+        const field = document.getElementById('audit-category-field');
+        const category = document.getElementById('audit-category');
+        const daily = equipment === 'daily-inspection';
+        field.classList.toggle('d-none', !daily);
+        category.disabled = !daily;
+        category.required = daily;
+        if (!daily) return;
+        category.replaceChildren(new Option(branch === '__all__' ? 'Choose a branch first' : 'Choose a category', ''));
+        if (branch === '__all__') return;
+        defaults.daily_categories
+            .filter(item => item.branch === branch)
+            .forEach(item => category.add(new Option(item.category, item.category)));
+    }
+
+    form.addEventListener('change', event => {
+        if (event.target.id === 'audit-equipment' || event.target.id === 'audit-branch') updateDailyInspectionCategories();
+    });
+
 
     /*
      * EVENT LISTENER: FORM SUBMISSION
@@ -303,6 +325,12 @@
         // Prevent the default browser behavior of submitting
         // the form and refreshing the entire page.
         event.preventDefault();
+
+        if (document.getElementById('audit-equipment').value === 'daily-inspection'
+            && (document.getElementById('audit-branch').value === '__all__' || !document.getElementById('audit-category').value)) {
+            showMessage('Choose a Daily Inspection branch and category.');
+            return;
+        }
 
         // Collect the selected form values and convert them
         // into an object that can be passed to the PHP controller.
@@ -616,6 +644,7 @@
 
         // Restore the branch selection to All Branches.
         document.getElementById('audit-branch').value = '__all__';
+        updateDailyInspectionCategories();
 
         // Remove the previously generated report and its summary.
         clearReport();
@@ -728,6 +757,8 @@
          * and its displayed label.
          */
         defaults.branches.forEach(branch => addOption('audit-branch', branch, branch));
+
+        updateDailyInspectionCategories();
 
 
         // Enables the report form after all dropdown options
