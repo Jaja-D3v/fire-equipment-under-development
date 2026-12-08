@@ -141,9 +141,10 @@ function dailyInspectionReview($transactionId, $role, $sessionBranch)
     mysqli_stmt_close($summaryStmt);
     if (!$summary) return false;
 
-    $itemsSql = 'SELECT r.parameter_id,r.parameter_name,
+    $itemsSql = 'SELECT t.transaction_id,r.parameter_id,r.parameter_name,
                         COALESCE(NULLIF(r.location, \'\'), c.location, \'\') AS location,
-                        w.id AS checklist_id,w.what_to_check,w.how_to_check,answer.status
+                        w.id AS checklist_id,w.what_to_check,w.how_to_check,answer.status,
+                        correction.id AS correction_id,correction.corrected_by,correction.corrected_at
                  FROM transactions_tbl t
                  INNER JOIN daily_inspection_roster_tbl r ON r.transaction_id=t.transaction_id
                  LEFT JOIN daily_parameter_tbl p ON p.id=r.parameter_id
@@ -151,6 +152,9 @@ function dailyInspectionReview($transactionId, $role, $sessionBranch)
                  LEFT JOIN daily_what_to_check_tbl w ON w.parameter_id=r.parameter_id
                  LEFT JOIN daily_inspections_what_to_check_tbl answer
                     ON answer.transaction_id=t.transaction_id AND answer.what_to_check_id=w.id
+                 LEFT JOIN daily_inspection_corrections_tbl correction
+                    ON correction.transaction_id=t.transaction_id AND correction.parameter_id=r.parameter_id
+                    AND correction.what_to_check_id=w.id
                  WHERE t.transaction_type=\'daily_inspection\'
                    AND t.branch=? AND t.category=? AND t.inspection_id=?
                    AND COALESCE(NULLIF(r.location, \'\'), c.location, \'\')=?
@@ -231,6 +235,10 @@ function dailyInspectionEvaluate($transactionId, $decision, $reviewer, $rejectio
         mysqli_free_result($groupResult);
         mysqli_stmt_close($groupStmt);
         if (!$transactionIds) throw new RuntimeException('Daily Inspection not found.');
+        if ($decision === 'approved') {
+            $correctionErrors = dailyInspectionCorrectionValidationErrors($transactionIds);
+            if ($correctionErrors) throw new RuntimeException(implode(' ', $correctionErrors));
+        }
 
         $status = ucfirst($decision);
         $storedReason = $decision === 'rejected' ? $rejectionReason : null;
@@ -290,7 +298,8 @@ function dailyInspectionGroupReview($category, $branch, $inspectionDate, $status
                         r.parameter_id,COALESCE(NULLIF(r.parameter_name, \'\'), p.parameter) AS parameter_name,
                         c.qr_code,
                         COALESCE(NULLIF(r.location, \'\'), c.location, \'\') AS location,
-                        w.id AS checklist_id,w.what_to_check,w.how_to_check,answer.status
+                        w.id AS checklist_id,w.what_to_check,w.how_to_check,answer.status,
+                        correction.id AS correction_id,correction.corrected_by,correction.corrected_at
                  FROM transactions_tbl t
                  INNER JOIN daily_parameter_tbl p ON p.id=t.parameter_id
                  INNER JOIN daily_inspection_roster_tbl r ON r.transaction_id=t.transaction_id
@@ -298,6 +307,9 @@ function dailyInspectionGroupReview($category, $branch, $inspectionDate, $status
                  LEFT JOIN daily_what_to_check_tbl w ON w.parameter_id=r.parameter_id
                  LEFT JOIN daily_inspections_what_to_check_tbl answer
                     ON answer.transaction_id=t.transaction_id AND answer.what_to_check_id=w.id
+                 LEFT JOIN daily_inspection_corrections_tbl correction
+                    ON correction.transaction_id=t.transaction_id AND correction.parameter_id=r.parameter_id
+                    AND correction.what_to_check_id=w.id
                  WHERE t.transaction_type=\'daily_inspection\' AND LOWER(t.status)=?
                    AND t.category=? AND t.branch=?
                    AND DATE(COALESCE(r.inspection_date, t.submitted_at))=?
@@ -310,6 +322,125 @@ function dailyInspectionGroupReview($category, $branch, $inspectionDate, $status
     mysqli_free_result($itemsResult);
     mysqli_stmt_close($itemsStmt);
     return $summary;
+}
+
+function dailyInspectionCorrectionValidationErrors($transactionIds)
+{
+    global $conn;
+
+    $ids = array_values(array_unique(array_filter(array_map('intval', (array) $transactionIds))));
+    if (!$ids) return array();
+    $idList = implode(',', $ids);
+    $sql = "SELECT correction.transaction_id,correction.parameter_id,correction.what_to_check_id,
+                   answer.id AS answer_id,answer.status AS answer_status,
+                   t.transaction_id AS daily_transaction_id
+            FROM daily_inspection_corrections_tbl correction
+            LEFT JOIN transactions_tbl t ON t.transaction_id=correction.transaction_id
+                AND t.transaction_type='daily_inspection'
+            LEFT JOIN daily_inspections_what_to_check_tbl answer
+                ON answer.transaction_id=correction.transaction_id
+                AND answer.parameter_id=correction.parameter_id
+                AND answer.what_to_check_id=correction.what_to_check_id
+            WHERE correction.transaction_id IN ($idList)";
+    $result = mysqli_query($conn, $sql);
+    $errors = array();
+    while ($row = mysqli_fetch_assoc($result)) {
+        $item = 'transaction ' . $row['transaction_id'] . ', checklist item ' . $row['what_to_check_id'];
+        if (!$row['daily_transaction_id'] || !$row['answer_id']) {
+            $errors[] = 'Correction tracking does not match an actual Daily Inspection checklist item (' . $item . ').';
+        } elseif (strcasecmp((string) $row['answer_status'], 'Good') !== 0) {
+            $errors[] = 'A corrected Daily Inspection checklist item is not currently Good (' . $item . ').';
+        }
+    }
+    mysqli_free_result($result);
+    return array_values(array_unique($errors));
+}
+
+function dailyInspectionSaveCorrection($transactionId, $parameterId, $checklistId, $checked, $actor, $role, $sessionBranch)
+{
+    global $conn;
+
+    $transactionId = (int) $transactionId;
+    $parameterId = (int) $parameterId;
+    $checklistId = (int) $checklistId;
+    $actor = trim((string) $actor);
+    $role = strtolower(trim((string) $role));
+    $sessionBranch = trim((string) $sessionBranch);
+    if ($transactionId <= 0 || $parameterId <= 0 || $checklistId <= 0 || !is_bool($checked)
+        || $actor === '' || strlen($actor) > 50 || !in_array($role, array('admin', 'super admin'), true)) {
+        throw new RuntimeException('Invalid Daily Inspection correction request.');
+    }
+
+    mysqli_begin_transaction($conn);
+    try {
+        $transactionStmt = mysqli_prepare($conn, "SELECT transaction_id,branch,status
+            FROM transactions_tbl WHERE transaction_id=? AND transaction_type='daily_inspection' FOR UPDATE");
+        mysqli_stmt_bind_param($transactionStmt, 'i', $transactionId);
+        mysqli_stmt_execute($transactionStmt);
+        $transaction = mysqli_fetch_assoc(mysqli_stmt_get_result($transactionStmt));
+        mysqli_stmt_close($transactionStmt);
+        if (!$transaction || strtolower((string) $transaction['status']) !== 'pending') {
+            throw new RuntimeException('Only pending Daily Inspection submissions can be corrected.');
+        }
+        if ($role !== 'super admin' && strcasecmp($transaction['branch'], $sessionBranch) !== 0) {
+            throw new RuntimeException('This branch is not authorized.');
+        }
+
+        $answerStmt = mysqli_prepare($conn, 'SELECT id,status FROM daily_inspections_what_to_check_tbl
+            WHERE transaction_id=? AND parameter_id=? AND what_to_check_id=? FOR UPDATE');
+        mysqli_stmt_bind_param($answerStmt, 'iii', $transactionId, $parameterId, $checklistId);
+        mysqli_stmt_execute($answerStmt);
+        $answer = mysqli_fetch_assoc(mysqli_stmt_get_result($answerStmt));
+        mysqli_stmt_close($answerStmt);
+        if (!$answer) throw new RuntimeException('This checklist item does not belong to the selected Daily Inspection submission.');
+
+        $correctionStmt = mysqli_prepare($conn, 'SELECT id FROM daily_inspection_corrections_tbl
+            WHERE transaction_id=? AND what_to_check_id=? FOR UPDATE');
+        mysqli_stmt_bind_param($correctionStmt, 'ii', $transactionId, $checklistId);
+        mysqli_stmt_execute($correctionStmt);
+        $correction = mysqli_fetch_assoc(mysqli_stmt_get_result($correctionStmt));
+        mysqli_stmt_close($correctionStmt);
+        $isCorrected = (bool) $correction;
+
+        if ($isCorrected && strcasecmp((string) $answer['status'], 'Good') !== 0) {
+            throw new RuntimeException('Correction tracking is inconsistent. Approval remains blocked until it is resolved.');
+        }
+        if ($checked) {
+            if ($isCorrected) {
+                mysqli_commit($conn);
+                return array('corrected' => true, 'message' => 'Correction is already saved.');
+            }
+            if (strcasecmp((string) $answer['status'], 'No Good') !== 0) {
+                throw new RuntimeException('Only No Good checklist items can be corrected.');
+            }
+            $updateStmt = mysqli_prepare($conn, "UPDATE daily_inspections_what_to_check_tbl SET status='Good' WHERE id=? AND status='No Good'");
+            mysqli_stmt_bind_param($updateStmt, 'i', $answer['id']);
+            mysqli_stmt_execute($updateStmt);
+            if (mysqli_stmt_affected_rows($updateStmt) !== 1) throw new RuntimeException('Checklist result changed before the correction could be saved.');
+            mysqli_stmt_close($updateStmt);
+            $insertStmt = mysqli_prepare($conn, 'INSERT INTO daily_inspection_corrections_tbl
+                (transaction_id,parameter_id,what_to_check_id,corrected_by) VALUES (?,?,?,?)');
+            mysqli_stmt_bind_param($insertStmt, 'iiis', $transactionId, $parameterId, $checklistId, $actor);
+            mysqli_stmt_execute($insertStmt);
+            mysqli_stmt_close($insertStmt);
+        } else {
+            if (!$isCorrected) throw new RuntimeException('This checklist item has no correction to clear.');
+            $updateStmt = mysqli_prepare($conn, "UPDATE daily_inspections_what_to_check_tbl SET status='No Good' WHERE id=? AND status='Good'");
+            mysqli_stmt_bind_param($updateStmt, 'i', $answer['id']);
+            mysqli_stmt_execute($updateStmt);
+            if (mysqli_stmt_affected_rows($updateStmt) !== 1) throw new RuntimeException('Corrected checklist result is no longer Good.');
+            mysqli_stmt_close($updateStmt);
+            $deleteStmt = mysqli_prepare($conn, 'DELETE FROM daily_inspection_corrections_tbl WHERE id=?');
+            mysqli_stmt_bind_param($deleteStmt, 'i', $correction['id']);
+            mysqli_stmt_execute($deleteStmt);
+            mysqli_stmt_close($deleteStmt);
+        }
+        mysqli_commit($conn);
+        return array('corrected' => $checked, 'message' => $checked ? 'Correction saved.' : 'Correction cleared.');
+    } catch (Throwable $error) {
+        mysqli_rollback($conn);
+        throw $error;
+    }
 }
 
 function dailyInspectionEvaluateGroup($category, $branch, $inspectionDate, $decision, $reviewer, $rejectionReason, $role, $sessionBranch)
@@ -349,6 +480,10 @@ function dailyInspectionEvaluateGroup($category, $branch, $inspectionDate, $deci
         mysqli_free_result($idsResult);
         mysqli_stmt_close($idsStmt);
         if (!$transactionIds) throw new RuntimeException('No pending Daily Inspection submissions were found for this category.');
+        if ($decision === 'approved') {
+            $correctionErrors = dailyInspectionCorrectionValidationErrors($transactionIds);
+            if ($correctionErrors) throw new RuntimeException(implode(' ', $correctionErrors));
+        }
 
         $status = ucfirst($decision);
         $storedReason = $decision === 'rejected' ? $rejectionReason : null;

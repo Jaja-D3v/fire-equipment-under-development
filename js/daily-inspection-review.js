@@ -5,6 +5,7 @@
   let currentInspection = null;
   let currentDecision = '';
   let decisionSubmitting = false;
+  let correctionSaving = false;
 
   const text = (id, value) => {
     const element = document.getElementById(id);
@@ -28,8 +29,8 @@
     setTimeout(() => notification.classList.add('d-none'), 3000);
   }
 
-  function renderReview(inspection, group, canEvaluate) {
-    currentInspection = { ...inspection, group, can_evaluate: !!canEvaluate };
+  function renderReview(inspection, group, canEvaluate, correction = null) {
+    currentInspection = { ...inspection, group, can_evaluate: !!canEvaluate, correction };
     text('dailyReviewInspector', group ? 'Multiple inspectors' : inspection.submitted_by);
     text('dailyReviewBranch', inspection.branch);
     text('dailyReviewLocation', group ? `${inspection.location_count || 0} location${Number(inspection.location_count) === 1 ? '' : 's'}` : inspection.location);
@@ -55,21 +56,73 @@
           parameterNumber += 1;
           return `<div class="border-top">
             <div class="px-3 py-2"><strong>${parameterNumber}. ${escapeHtml(parameter.name)}</strong>${parameter.qrCode ? `<span class="small text-body-secondary ms-2">Code: ${escapeHtml(parameter.qrCode)}</span>` : ''}${group ? `<div class="small text-body-secondary mt-1">${escapeHtml(parameter.inspector || 'Unknown inspector')} &middot; ${escapeHtml(parameter.submittedAt || '')}</div>` : ''}</div>
-            <div class="list-group list-group-flush">${parameter.items.map((item) => `
+            <div class="list-group list-group-flush">${parameter.items.map((item) => {
+              const corrected = Number(item.correction_id || 0) > 0 && item.status === 'Good';
+              const canCorrectItem = !!correction?.can_correct && (item.status === 'No Good' || corrected);
+              const correctionControl = canCorrectItem ? `<div class="form-check mt-2">
+                <input class="form-check-input daily-correction-checkbox" type="checkbox" id="daily-correction-${item.transaction_id}-${item.checklist_id}" data-transaction-id="${Number(item.transaction_id)}" data-parameter-id="${Number(item.parameter_id)}" data-checklist-id="${Number(item.checklist_id)}" ${corrected ? 'checked' : ''}>
+                <label class="form-check-label" for="daily-correction-${item.transaction_id}-${item.checklist_id}">Corrected by Safety Officer</label>
+                <small class="d-block text-body-secondary daily-correction-feedback" role="status"></small>
+              </div>` : (corrected ? '<div class="small text-info-emphasis mt-2">Corrected by Safety Officer</div>' : '');
+              return `
               <div class="list-group-item">
                 <div class="fw-semibold">${escapeHtml(item.what_to_check)}</div>
                 ${item.how_to_check ? `<div class="small text-body-secondary">How to Check: ${escapeHtml(item.how_to_check)}</div>` : ''}
                 <div class="small mt-1"><span class="badge ${item.status === 'Good' ? 'bg-success' : item.status === 'No Good' ? 'bg-danger' : item.status === 'N/A' ? 'bg-secondary' : 'bg-warning text-dark'}">${escapeHtml(item.status || 'Not recorded')}</span></div>
-              </div>`).join('')}</div>
+                ${correctionControl}
+              </div>`;
+            }).join('')}</div>
           </div>`;
         }).join('')}
       </section>`).join('') || '<p class="text-body-secondary mb-0">No checklist answers were found for this inspection.</p>';
 
-    const canAct = currentInspection.can_evaluate && String(inspection.status || 'pending').toLowerCase() === 'pending';
+    const errors = correction?.validation_errors || [];
+    if (errors.length) showError('dailyReviewError', `Correction integrity warning: ${errors.join(' ')}`);
+    else clearError('dailyReviewError');
+    const canAct = currentInspection.can_evaluate && String(inspection.status || 'pending').toLowerCase() === 'pending' && !!correction?.can_approve;
     document.getElementById('dailyReviewActions').classList.toggle('d-none', !canAct);
     document.getElementById('dailyReviewApprove').innerHTML = `<i class="bi bi-check-lg me-1"></i>${group ? 'Approve All' : 'Approve'}`;
     document.getElementById('dailyReviewReject').innerHTML = `<i class="bi bi-x-lg me-1"></i>${group ? 'Reject All' : 'Reject'}`;
+    checklist.querySelectorAll('.daily-correction-checkbox').forEach((checkbox) => {
+      checkbox.addEventListener('change', () => saveDailyCorrection(checkbox));
+    });
     bootstrap.Modal.getOrCreateInstance(modalElement).show();
+  }
+
+  async function saveDailyCorrection(checkbox) {
+    if (!currentInspection || correctionSaving) return;
+    const previous = !checkbox.checked;
+    const feedback = checkbox.closest('.form-check')?.querySelector('.daily-correction-feedback');
+    correctionSaving = true;
+    checkbox.disabled = true;
+    if (feedback) feedback.textContent = 'Saving...';
+    try {
+      const body = new URLSearchParams({
+        action: 'correctChecklistItem',
+        transaction_id: checkbox.dataset.transactionId,
+        parameter_id: checkbox.dataset.parameterId,
+        checklist_id: checkbox.dataset.checklistId,
+        checked: checkbox.checked ? '1' : '0',
+        csrf_token: currentInspection.correction?.csrf_token || ''
+      });
+      const response = await fetch('backend/controller/DailyInspectionController.php', { method: 'POST', body });
+      const payload = await response.json();
+      if (!response.ok || !payload.success) throw new Error(payload.message || 'Unable to save Daily Inspection correction.');
+      if (currentInspection.group) {
+        await window.viewDailyInspectionGroup(currentInspection.category, currentInspection.branch, currentInspection.inspection_date, 'pending');
+      } else {
+        await window.viewDailyInspectionReview(currentInspection.transaction_id);
+      }
+    } catch (error) {
+      checkbox.checked = previous;
+      if (feedback) {
+        feedback.textContent = error.message || 'Unable to save correction.';
+        feedback.className = 'd-block text-danger daily-correction-feedback';
+      }
+    } finally {
+      correctionSaving = false;
+      checkbox.disabled = false;
+    }
   }
 
   function openDecision(decision) {
@@ -148,7 +201,7 @@
       const payload = await response.json();
       if (!response.ok || !payload.success || !payload.inspection) throw new Error(payload.message || 'Unable to load Daily Inspection details.');
 
-      renderReview({ ...payload.inspection, transaction_id: Number(transactionId) }, false, payload.can_evaluate);
+      renderReview({ ...payload.inspection, transaction_id: Number(transactionId) }, false, payload.can_evaluate, payload.correction);
     } catch (error) {
       showError('dailyReviewError', error.message);
       bootstrap.Modal.getOrCreateInstance(modalElement).show();
@@ -162,7 +215,7 @@
       const response = await fetch(`backend/controller/DailyInspectionController.php?${query}`);
       const payload = await response.json();
       if (!response.ok || !payload.success || !payload.inspection) throw new Error(payload.message || 'Unable to load Daily Inspection submissions.');
-      renderReview(payload.inspection, true, payload.can_evaluate);
+      renderReview(payload.inspection, true, payload.can_evaluate, payload.correction);
     } catch (error) {
       showError('dailyReviewError', error.message);
       bootstrap.Modal.getOrCreateInstance(modalElement).show();

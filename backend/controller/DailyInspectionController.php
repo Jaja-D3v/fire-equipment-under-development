@@ -1,7 +1,26 @@
 <?php
 require_once __DIR__ . '/../authentication/SessionChecker.php';
 require_once __DIR__ . '/../model/DailyInspectionModel.php';
+require_once __DIR__ . '/ActivityLogController.php';
 header('Content-Type: application/json');
+
+function dailyInspectionCorrectionPayload($inspection, $canEvaluate)
+{
+    $transactionIds = array_values(array_unique(array_filter(array_map(function ($item) {
+        return (int) ($item['transaction_id'] ?? 0);
+    }, $inspection['items'] ?? array()))));
+    $errors = dailyInspectionCorrectionValidationErrors($transactionIds);
+    if (empty($_SESSION['daily_inspection_correction_csrf'])) {
+        $_SESSION['daily_inspection_correction_csrf'] = bin2hex(random_bytes(32));
+    }
+    $pending = strtolower((string) ($inspection['status'] ?? '')) === 'pending';
+    return array(
+        'can_correct' => $canEvaluate && $pending && !$errors,
+        'can_approve' => $canEvaluate && $pending && !$errors,
+        'validation_errors' => $errors,
+        'csrf_token' => $_SESSION['daily_inspection_correction_csrf']
+    );
+}
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['action'] ?? '') === 'getReview') {
     $role = strtolower(trim((string)($_SESSION['Role'] ?? '')));
     $transactionId = (int)($_GET['transaction_id'] ?? 0);
@@ -16,7 +35,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['action'] ?? '') === 'getRevi
         echo json_encode(array('success' => false, 'message' => 'Daily Inspection not found or unavailable.'));
         exit;
     }
-    echo json_encode(array('success' => true, 'inspection' => $inspection, 'can_evaluate' => in_array($role, array('admin', 'super admin'), true)));
+    $canEvaluate = in_array($role, array('admin', 'super admin'), true);
+    echo json_encode(array('success' => true, 'inspection' => $inspection, 'can_evaluate' => $canEvaluate,
+        'correction' => dailyInspectionCorrectionPayload($inspection, $canEvaluate)));
     exit;
 }
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['action'] ?? '') === 'getGroupReview') {
@@ -36,7 +57,47 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['action'] ?? '') === 'getGrou
         echo json_encode(array('success' => false, 'message' => 'Pending Daily Inspection submissions were not found or are unavailable.'));
         exit;
     }
-    echo json_encode(array('success' => true, 'inspection' => $inspection, 'can_evaluate' => in_array($role, array('admin', 'super admin'), true)));
+    $canEvaluate = in_array($role, array('admin', 'super admin'), true);
+    echo json_encode(array('success' => true, 'inspection' => $inspection, 'can_evaluate' => $canEvaluate,
+        'correction' => dailyInspectionCorrectionPayload($inspection, $canEvaluate)));
+    exit;
+}
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'correctChecklistItem') {
+    $role = strtolower(trim((string)($_SESSION['Role'] ?? '')));
+    if (!in_array($role, array('admin', 'super admin'), true)) {
+        http_response_code(403);
+        echo json_encode(array('success' => false, 'message' => 'Safety Officer permission is required.'));
+        exit;
+    }
+    if (empty($_SESSION['daily_inspection_correction_csrf']) || !is_string($_POST['csrf_token'] ?? null)
+        || !hash_equals($_SESSION['daily_inspection_correction_csrf'], $_POST['csrf_token'])) {
+        http_response_code(403);
+        echo json_encode(array('success' => false, 'message' => 'Invalid security token. Reopen the Daily Inspection.'));
+        exit;
+    }
+    if (!in_array($_POST['checked'] ?? null, array('0', '1'), true)) {
+        http_response_code(422);
+        echo json_encode(array('success' => false, 'message' => 'Invalid correction selection.'));
+        exit;
+    }
+    try {
+        $result = dailyInspectionSaveCorrection(
+            (int) ($_POST['transaction_id'] ?? 0),
+            (int) ($_POST['parameter_id'] ?? 0),
+            (int) ($_POST['checklist_id'] ?? 0),
+            $_POST['checked'] === '1',
+            trim((string) ($_SESSION['EmployeeName'] ?? '')),
+            $role,
+            trim((string) ($_SESSION['Branch'] ?? ''))
+        );
+        createActivityLog(trim((string) ($_SESSION['EmployeeName'] ?? '')), 'Daily Inspection Correction',
+            ($result['corrected'] ? 'Corrected' : 'Cleared correction for') . ' Daily Inspection transaction ' . (int) ($_POST['transaction_id'] ?? 0)
+            . ', checklist item ' . (int) ($_POST['checklist_id'] ?? 0) . '.');
+        echo json_encode(array('success' => true, 'result' => $result));
+    } catch (Throwable $error) {
+        http_response_code(422);
+        echo json_encode(array('success' => false, 'message' => $error->getMessage()));
+    }
     exit;
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'evaluate') {
