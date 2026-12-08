@@ -17324,6 +17324,13 @@ body {
   text-align: center;
 }
 
+/* Daily Inspection keeps its original blue icon except while hovered. */
+#sidebar .sidebar-nav .nav-link[href="daily-reports.php"] {
+  --cui-sidebar-nav-link-icon-color: #55637a;
+  --cui-sidebar-nav-link-hover-icon-color: #fff;
+  --cui-sidebar-nav-link-active-icon-color: #fff;
+}
+
 #sidebar .sidebar-nav .collapse .nav-link {
   margin: 2px 0;
   padding-block: 9px;
