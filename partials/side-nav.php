@@ -209,6 +209,14 @@
       </a>
     </li>
 
+    <li class="nav-item">
+      <a class="nav-link" href="daily-reports.php">
+        <i class="nav-icon fa-solid fa-list-check"></i>
+        Daily Inspection
+      </a>
+    </li>
+
+
 
 
 
@@ -248,24 +256,6 @@
     <?php endif; ?>
 
 
-    <!-- Activity Log -->
-    <li class="nav-item">
-
-      <a class="nav-link" href="activity-log.php">
-        <i class="fa-solid fa-user-pen me-2"></i>
-        Activity Log
-      </a>
-    </li>
-
-
-    <li class="nav-item">
-      <a class="nav-link" href="daily-reports.php">
-        <i class="nav-icon fa-solid fa-list-check"></i>
-        Daily Inspection
-      </a>
-    </li>
-
-
     <li class="nav-item">
       <a class="nav-link" href="fire-extinguisher-history.php">
         <i class="fa-solid fa-clock-rotate-left"></i>
@@ -286,6 +276,15 @@
       </li>
     <?php endif; ?>
     <!-- Development Only Menu Items -->
+    <!-- Activity Log -->
+    <li class="nav-item">
+
+      <a class="nav-link" href="activity-log.php">
+        <i class="fa-solid fa-user-pen me-2"></i>
+        Activity Log
+      </a>
+    </li>
+
 
 
 
