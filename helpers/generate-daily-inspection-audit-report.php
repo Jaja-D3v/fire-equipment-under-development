@@ -70,34 +70,77 @@ function generateDailyInspectionAuditReportPdf($report)
         $dayWidth = ($tableWidth - $fixed) / $days;
         $widths = array_merge([8, 45, 58], array_fill(0, $days, $dayWidth));
         dailyAuditMonthHeader($pdf, $report, $month, $days, $widths);
-        $lastLocation = null;
-        $number = 1;
+        $locationGroups = [];
         foreach ($report['rows'] as $row) {
-            $height = max(5.5, $pdf->getStringHeight($widths[1], (string) $row['location']), $pdf->getStringHeight($widths[2], (string) $row['parameter']));
-            if ($pdf->GetY() + $height > 196) {
+            $location = (string) $row['location'];
+            $height = max(5.5, $pdf->getStringHeight($widths[1], $location), $pdf->getStringHeight($widths[2], (string) $row['parameter']));
+            $groupIndex = count($locationGroups) - 1;
+            if ($groupIndex < 0 || $locationGroups[$groupIndex]['location'] !== $location) {
+                $locationGroups[] = ['location' => $location, 'rows' => []];
+                $groupIndex++;
+            }
+            $row['height'] = $height;
+            $locationGroups[$groupIndex]['rows'][] = $row;
+        }
+        $number = 1;
+        foreach ($locationGroups as $group) {
+            $rows = $group['rows'];
+            $groupHeight = array_sum(array_column($rows, 'height'));
+            // Keep a complete location group on one page whenever it fits there.
+            if ($groupHeight <= 160 && $pdf->GetY() + $groupHeight > 196) {
                 dailyAuditMonthHeader($pdf, $report, $month, $days, $widths, true);
-                $lastLocation = null;
             }
-            $datePrefix = sprintf('%04d-%02d-', $year, $monthNumber + 1);
-            $cells = [(string) $number, $lastLocation === $row['location'] ? '' : (string) $row['location'], (string) $row['parameter']];
-            for ($day = 1; $day <= $days; $day++) {
-                $date = $datePrefix . str_pad((string) $day, 2, '0', STR_PAD_LEFT);
-                $cells[] = !empty($report['no_work_dates'][$date]) ? 'nw' : ($row['indicators'][$date] ?? 'missing');
+            $offset = 0;
+            $continued = false;
+            while ($offset < count($rows)) {
+                $segment = [];
+                $segmentHeight = 0;
+                while ($offset < count($rows)) {
+                    $nextHeight = $rows[$offset]['height'];
+                    if ($segment && $pdf->GetY() + $segmentHeight + $nextHeight > 196) break;
+                    $segment[] = $rows[$offset++];
+                    $segmentHeight += $nextHeight;
+                }
+                if (!$segment) {
+                    dailyAuditMonthHeader($pdf, $report, $month, $days, $widths, true);
+                    continue;
+                }
+                $groupY = $pdf->GetY();
+                $pdf->SetTextColor(0, 0, 0);
+                $pdf->SetFont('dejavusans', '', 6);
+                $locationText = $continued ? $group['location'] . "\n(continued)" : $group['location'];
+                // One bordered cell spans this complete location-group segment; no row line crosses it.
+                $pdf->MultiCell($widths[1], $segmentHeight, $locationText, 1, 'C', false, 0, 10 + $widths[0], $groupY, true, 1, false, true, $segmentHeight, 'M');
+                $rowY = $groupY;
+                foreach ($segment as $row) {
+                    $height = $row['height'];
+                    $y = $rowY;
+                    // Every parameter and daily-status cell owns its bottom divider.
+                    // The single Location cell is rendered separately and remains unbroken.
+                    $border = 'LBR';
+                    $pdf->SetFont('dejavusans', '', 6);
+                    $pdf->MultiCell($widths[0], $height, (string) $number, 1, 'C', false, 0, 10, $y, true, 1, false, true, $height, 'M');
+                    $x = 10 + $widths[0] + $widths[1];
+                    $pdf->MultiCell($widths[2], $height, (string) $row['parameter'], $border, 'L', false, 0, $x, $y, true, 1, false, true, $height, 'M');
+                    $x += $widths[2];
+                    $datePrefix = sprintf('%04d-%02d-', $year, $monthNumber + 1);
+                    for ($day = 1; $day <= $days; $day++) {
+                        $date = $datePrefix . str_pad((string) $day, 2, '0', STR_PAD_LEFT);
+                        $value = !empty($report['no_work_dates'][$date]) ? 'nw' : ($row['indicators'][$date] ?? 'missing');
+                        [$text, $color] = dailyAuditIndicator($value);
+                        $pdf->SetTextColor($color[0], $color[1], $color[2]);
+                        $pdf->SetFont('dejavusans', 'B', 5.5);
+                        $pdf->MultiCell($widths[$day + 2], $height, $text, $border, 'C', false, 0, $x, $y, true, 1, false, true, $height, 'M');
+                        $x += $widths[$day + 2];
+                    }
+                    $pdf->SetTextColor(0, 0, 0);
+                    $rowY += $height;
+                    $number++;
+                }
+                $pdf->SetXY(10, $groupY + $segmentHeight);
+                $continued = true;
+                if ($offset < count($rows)) dailyAuditMonthHeader($pdf, $report, $month, $days, $widths, true);
             }
-            $x = 10;
-            $y = $pdf->GetY();
-            foreach ($cells as $index => $cell) {
-                if ($index >= 3) [$text, $color] = dailyAuditIndicator($cell);
-                else { $text = $cell; $color = [0, 0, 0]; }
-                $pdf->SetTextColor($color[0], $color[1], $color[2]);
-                $pdf->SetFont('dejavusans', $index >= 3 ? 'B' : '', $index >= 3 ? 5.5 : 6);
-                $pdf->MultiCell($widths[$index], $height, $text, 1, $index >= 3 || $index === 0 ? 'C' : 'L', false, 0, $x, $y, true, 1, false, true, $height, 'M');
-                $x += $widths[$index];
-            }
-            $pdf->SetTextColor(0, 0, 0);
-            $pdf->SetXY(10, $y + $height);
-            $lastLocation = $row['location'];
-            $number++;
         }
         if (!$report['rows']) {
             $pdf->SetFont('dejavusans', '', 7);
