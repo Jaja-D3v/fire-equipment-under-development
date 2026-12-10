@@ -41,16 +41,28 @@
       Array.from({ length: n }, (_, i) => {
         let d = `${c.month}-${String(i + 1).padStart(2, "0")}`,
           s = p.statuses[d] || {},
+          inspections = s.inspection || [],
           x = s.no_work
             ? "NW"
-            : (s.inspection || []).some((r) => r.status === "pending")
+            : inspections.some((r) => r.status === "pending")
               ? "Pending"
-              : (s.inspection || []).some((r) => r.status === "rejected")
+              : inspections.some((r) => r.status === "rejected")
                 ? "Rejected"
-                : (s.inspection || []).some((r) => r.status === "approved")
+                : inspections.some((r) => r.status === "approved")
                   ? "Approved"
-                  : "";
-        return `<button class="daily-calendar-day" data-date="${d}"><b class="daily-calendar-day-number">${i + 1}</b>${x ? `<span class="badge daily-calendar-status ${x === "NW" ? "bg-secondary" : x === "Pending" ? "bg-warning text-dark" : x === "Approved" ? "bg-success" : "bg-danger"}">${x}</span>` : ""}</button>`;
+                  : !inspections.length && d < c.today
+                    ? "No Inspection Recorded"
+                    : "";
+        const statusClass = x === "NW"
+          ? "bg-secondary"
+          : x === "Pending"
+            ? "bg-warning text-dark"
+            : x === "Approved"
+              ? "bg-success"
+              : x === "Rejected"
+                ? "bg-danger"
+                : "daily-calendar-status-missing";
+        return `<button class="daily-calendar-day" data-date="${d}"><b class="daily-calendar-day-number">${i + 1}</b>${x ? `<span class="badge daily-calendar-status ${statusClass}">${x}</span>` : ""}</button>`;
       }).join("") +
       Array((7 - ((days + n) % 7)) % 7)
         .fill('<div class="daily-calendar-blank" aria-hidden="true"></div>')

@@ -10,6 +10,7 @@
     $forms = dailyReportsForms($branch);
     $categoryId = (int)($_GET['category_id'] ?? ($forms[0]['category_id'] ?? 0));
     $month = preg_match('/^\d{4}-\d{2}$/', (string)($_GET['month'] ?? '')) ? $_GET['month'] : date('Y-m');
+    $manilaToday = (new DateTimeImmutable('now', new DateTimeZone('Asia/Manila')))->format('Y-m-d');
 ?>
 
 <!DOCTYPE html>
@@ -37,7 +38,7 @@
                     </form>
                     <div class="d-flex justify-content-between align-items-center mt-4"><a class="btn btn-outline-primary btn-sm" href="daily-reports.php?category_id=<?= $categoryId ?>&month=<?= date('Y-m', strtotime($month . '-01 -1 month')) ?>">Previous</a><strong id="calendarTitle"><?= date('F Y', strtotime($month . '-01')) ?></strong><a class="btn btn-outline-primary btn-sm" href="daily-reports.php?category_id=<?= $categoryId ?>&month=<?= date('Y-m', strtotime($month . '-01 +1 month')) ?>">Next</a></div>
                     <div id="dailyCalendar" class="row row-cols-7 g-2 mt-3"></div>
-                    <div class="small mt-3"><span class="badge bg-secondary">NW</span> No Work <span class="badge bg-warning text-dark">Pending</span> <span class="badge bg-success">Approved</span> <span class="badge bg-danger">Rejected</span></div>
+                    <div class="small mt-3"><span class="badge bg-secondary">NW</span> No Work <span class="badge bg-warning text-dark">Pending</span> <span class="badge bg-success">Approved</span> <span class="badge bg-danger">Rejected</span> <span class="badge daily-calendar-status-missing">No Inspection Recorded</span></div>
                     <hr>
                     <h5 id="selectedDateTitle">Select a date</h5>
                     <div id="dailyDateRecords" class="vstack gap-2"></div><button id="setNoWork" class="btn btn-primary mt-3 d-none">Set No Work</button>
@@ -65,6 +66,7 @@
             category: <?= $categoryId ?>,
             branch: <?= json_encode($branch) ?>,
             month: <?= json_encode($month) ?>,
+            today: <?= json_encode($manilaToday) ?>,
             canManage: <?= json_encode(in_array($role, ['admin', 'super admin'], true)) ?>
         };
     </script>

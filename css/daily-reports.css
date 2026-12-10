@@ -423,6 +423,16 @@ main.body .small.mt-3 .badge {
   color: #a34d56 !important;
 }
 
+.daily-calendar-status-missing {
+  background: #eef1f4 !important;
+  color: #64707d !important;
+}
+
+#dailyCalendar .daily-calendar-status-missing {
+  white-space: normal;
+  text-align: center;
+}
+
 /* STATUS LEGEND */
 main.body .small.mt-3 {
   display: flex;
