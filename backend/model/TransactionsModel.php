@@ -218,14 +218,21 @@ function getTransactionsInspectionPage($branch, $allBranches, $search, $equipmen
     return $records;
 }
 
-// Count statuses for the selected branch, without limiting the count to the current page.
-function getTransactionsInspectionStatusCounts($branch, $allBranches)
+// Count statuses for the same filtered dataset used by the inspections list, before pagination.
+function getTransactionsInspectionStatusCounts($branch, $allBranches, $search, $equipment, $dateFrom, $dateTo, $status)
 {
     global $conn;
 
     $sql = "SELECT LOWER(status) AS status_key, COUNT(*) AS total
             FROM " . getInspectionTransactionsSql() . "
             WHERE (? = 1 OR (? <> '' AND branch = ?))
+              AND (? = '' OR equipment = ?)
+              AND (? = '' OR LOWER(status) = LOWER(?))
+              AND (? = '' OR DATE(inspection_date) >= ?)
+              AND (? = '' OR DATE(inspection_date) <= ?)
+              AND (? = '' OR code LIKE CONCAT('%', ?, '%')
+                           OR category LIKE CONCAT('%', ?, '%')
+                           OR location LIKE CONCAT('%', ?, '%'))
             GROUP BY LOWER(status)";
 
     $stmt = $conn->prepare($sql);
@@ -234,7 +241,24 @@ function getTransactionsInspectionStatusCounts($branch, $allBranches)
         return ['pending' => 0, 'approved' => 0, 'rejected' => 0];
     }
 
-    $stmt->bind_param('iss', $allBranches, $branch, $branch);
+    $stmt->bind_param(
+        'issssssssssssss',
+        $allBranches,
+        $branch,
+        $branch,
+        $equipment,
+        $equipment,
+        $status,
+        $status,
+        $dateFrom,
+        $dateFrom,
+        $dateTo,
+        $dateTo,
+        $search,
+        $search,
+        $search,
+        $search
+    );
     if (!$stmt->execute()) {
         error_log('Pending inspection status count failed: ' . $stmt->error);
         $stmt->close();

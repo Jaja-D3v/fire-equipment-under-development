@@ -140,10 +140,15 @@ $inspectionRecords = getTransactionsInspectionPage(
     $transactionsSort
 );
 
-// Get branch-wide status totals for the summary cards.
+// Get status totals for the same filtered dataset as the list, before pagination.
 $transactionsStatusCounts = getTransactionsInspectionStatusCounts(
     $transactionsSelectedBranch,
-    $transactionsAllBranches
+    $transactionsAllBranches,
+    $transactionsSearch,
+    $transactionsEquipment,
+    $transactionsDateFrom,
+    $transactionsDateTo,
+    $transactionsStatus
 );
 $pendingCount = $transactionsStatusCounts['pending'];
 $approvedCount = $transactionsStatusCounts['approved'];
