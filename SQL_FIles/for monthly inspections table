@@ -1,0 +1,100 @@
+USE ems_db;
+
+-- =====================================================
+-- 1. MONTHLY INSPECTION CATEGORY
+-- Register inspection forms using Category + Branch
+-- =====================================================
+CREATE TABLE
+    monthly_inspection_checklist_category_tbl (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        category VARCHAR(255) NOT NULL,
+        branch VARCHAR(100) NOT NULL,
+        UNIQUE KEY uq_monthly_category_branch (category, branch)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- =====================================================
+-- 2. MONTHLY INSPECTION
+-- Stores each inspection submission/header
+-- =====================================================
+CREATE TABLE
+    monthly_inspection_tbl (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        category_id INT UNSIGNED NOT NULL,
+        inspection_date DATE NOT NULL,
+        branch VARCHAR(100) NOT NULL,
+        KEY idx_monthly_inspection_category (category_id),
+        CONSTRAINT fk_monthly_inspection_category FOREIGN KEY (category_id) REFERENCES monthly_inspection_checklist_category_tbl (id) ON UPDATE CASCADE ON DELETE RESTRICT
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- =====================================================
+-- 3. MONTHLY INVENTORY
+-- Masterlist Inventory
+-- Not tied to an inspection submission
+-- =====================================================
+CREATE TABLE
+    monthly_inventory_tbl (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        category_id INT UNSIGNED NOT NULL,
+        code VARCHAR(100) NOT NULL,
+        location VARCHAR(255) NOT NULL,
+        remarks TEXT NULL,
+        type VARCHAR(100) NULL,
+        date_replaced DATE NULL,
+        date_installed DATE NULL,
+        condition_status VARCHAR(50) NULL,
+        KEY idx_monthly_inventory_category (category_id),
+        KEY idx_monthly_inventory_code (code),
+        CONSTRAINT fk_monthly_inventory_category FOREIGN KEY (category_id) REFERENCES monthly_inspection_checklist_category_tbl (id) ON UPDATE CASCADE ON DELETE RESTRICT
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- =====================================================
+-- 4. MONTHLY CHECKLIST CHECKPOINT
+-- Checkpoints assigned to a registered category/form
+-- =====================================================
+CREATE TABLE
+    monthly_checklist_checkpoint_tbl (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        category_id INT UNSIGNED NOT NULL,
+        checkpoint VARCHAR(255) NOT NULL,
+        UNIQUE KEY uq_monthly_category_checkpoint (category_id, checkpoint),
+        CONSTRAINT fk_monthly_checkpoint_category FOREIGN KEY (category_id) REFERENCES monthly_inspection_checklist_category_tbl (id) ON UPDATE CASCADE ON DELETE RESTRICT
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- =====================================================
+-- 5. MONTHLY CHECKLIST FINDINGS
+-- Stores actual inspection findings
+-- =====================================================
+CREATE TABLE
+    monthly_checklist_findings_tbl (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        inspection_id INT UNSIGNED NOT NULL,
+        code VARCHAR(100) NOT NULL,
+        location VARCHAR(255) NOT NULL,
+        comments TEXT NULL,
+        action_taken TEXT NULL,
+        target_date_of_implementation DATE NULL,
+        condition_status VARCHAR(50) NULL,
+        KEY idx_monthly_findings_inspection (inspection_id),
+        CONSTRAINT fk_monthly_findings_inspection FOREIGN KEY (inspection_id) REFERENCES monthly_inspection_tbl (id) ON UPDATE CASCADE ON DELETE RESTRICT
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- =====================================================
+-- 6. MONTHLY CHECKPOINT STATUS
+-- Stores evaluation results per finding/checkpoint
+-- =====================================================
+CREATE TABLE
+    monthly_checkpoint_status_tbl (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        findings_id INT UNSIGNED NOT NULL,
+        checkpoint_id INT UNSIGNED NOT NULL,
+        condition_status VARCHAR(50) NOT NULL,
+        UNIQUE KEY uq_monthly_findings_checkpoint (findings_id, checkpoint_id),
+        KEY idx_monthly_status_checkpoint (checkpoint_id),
+        CONSTRAINT fk_monthly_status_findings FOREIGN KEY (findings_id) REFERENCES monthly_checklist_findings_tbl (id) ON UPDATE CASCADE ON DELETE RESTRICT,
+        CONSTRAINT fk_monthly_status_checkpoint FOREIGN KEY (checkpoint_id) REFERENCES monthly_checklist_checkpoint_tbl (id) ON UPDATE CASCADE ON DELETE RESTRICT
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- =====================================================
+-- END OF MONTHLY INSPECTION DATABASE STRUCTURE
+-- Existing transactions_tbl is untouched.
+-- =====================================================
