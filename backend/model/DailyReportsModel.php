@@ -129,3 +129,95 @@ function dailyReportsNoWorkRemove($form, $date)
         return array('success' => false, 'affected_rows' => 0, 'reason' => 'error');
     }
 }
+
+function dailyReportsMonthlyChecklist($form, $month)
+{
+    global $conn;
+
+    $start = $month . '-01';
+    $end = date('Y-m-d', strtotime($start . ' +1 month'));
+    $rows = array();
+    $parameters = mysqli_prepare($conn, "SELECT p.id AS parameter_id,p.parameter,p.location,
+        w.id AS checklist_id,w.what_to_check,w.how_to_check
+        FROM daily_parameter_tbl p
+        INNER JOIN daily_inspection_category_tbl c ON c.category_id=p.category_id AND c.active=1
+        INNER JOIN daily_what_to_check_tbl w ON w.parameter_id=p.id
+        WHERE p.active=1 AND c.category=? AND c.branch=?
+        ORDER BY COALESCE(p.location, ''),p.id,w.id");
+    mysqli_stmt_bind_param($parameters, 'ss', $form['category'], $form['branch']);
+    mysqli_stmt_execute($parameters);
+    foreach (mysqli_fetch_all(mysqli_stmt_get_result($parameters), MYSQLI_ASSOC) as $item) {
+        $parameterId = (int)$item['parameter_id'];
+        if (!isset($rows[$parameterId])) {
+            $rows[$parameterId] = array(
+                'parameter_id' => $parameterId,
+                'parameter' => $item['parameter'],
+                'location' => $item['location'],
+                'items' => array()
+            );
+        }
+        $rows[$parameterId]['items'][] = array(
+            'checklist_id' => (int)$item['checklist_id'],
+            'what_to_check' => $item['what_to_check'],
+            'how_to_check' => $item['how_to_check'],
+            'marks' => array()
+        );
+    }
+    mysqli_stmt_close($parameters);
+
+    $itemIndex = array();
+    foreach ($rows as $parameterId => &$parameter) {
+        foreach ($parameter['items'] as $index => $item) {
+            $itemIndex[$parameterId . ':' . $item['checklist_id']] = $index;
+        }
+    }
+    unset($parameter);
+
+    $results = mysqli_prepare($conn, "SELECT DATE(COALESCE(r.inspection_date,t.submitted_at)) AS inspection_date,
+        t.parameter_id,answer.what_to_check_id,answer.status AS answer_status,t.submitted_by
+        FROM transactions_tbl t
+        LEFT JOIN daily_inspection_roster_tbl r ON r.transaction_id=t.transaction_id
+        INNER JOIN daily_inspections_what_to_check_tbl answer ON answer.transaction_id=t.transaction_id
+        WHERE t.transaction_type='daily_inspection' AND t.category=? AND t.branch=?
+          AND DATE(COALESCE(r.inspection_date,t.submitted_at))>=?
+          AND DATE(COALESCE(r.inspection_date,t.submitted_at))<?
+        ORDER BY inspection_date,t.transaction_id,answer.id");
+    mysqli_stmt_bind_param($results, 'ssss', $form['category'], $form['branch'], $start, $end);
+    mysqli_stmt_execute($results);
+    $inspectionDates = array();
+    $inspectors = array();
+    foreach (mysqli_fetch_all(mysqli_stmt_get_result($results), MYSQLI_ASSOC) as $result) {
+        $date = $result['inspection_date'];
+        $parameterId = (int)$result['parameter_id'];
+        $checklistId = (int)$result['what_to_check_id'];
+        $key = $parameterId . ':' . $checklistId;
+        $inspectionDates[$date] = true;
+        $name = trim((string)$result['submitted_by']);
+        if ($name !== '') $inspectors[$date][$name] = true;
+        if (!isset($itemIndex[$key])) continue;
+        $item = &$rows[$parameterId]['items'][$itemIndex[$key]];
+        $item['marks'][$date][trim((string)$result['answer_status'])] = true;
+        unset($item);
+    }
+    mysqli_stmt_close($results);
+
+    $noWork = mysqli_prepare($conn, "SELECT DISTINCT n.no_work_date
+        FROM daily_inspection_no_work_dates n
+        INNER JOIN daily_inspection_category_tbl c ON c.category_id=n.category_id AND c.active=1
+        WHERE c.category=? AND n.branch=? AND n.no_work_date>=? AND n.no_work_date<?");
+    mysqli_stmt_bind_param($noWork, 'ssss', $form['category'], $form['branch'], $start, $end);
+    mysqli_stmt_execute($noWork);
+    $noWorkDates = array_fill_keys(array_column(mysqli_fetch_all(mysqli_stmt_get_result($noWork), MYSQLI_ASSOC), 'no_work_date'), true);
+    mysqli_stmt_close($noWork);
+
+    foreach ($inspectors as $date => $names) $inspectors[$date] = array_keys($names);
+    return array(
+        'category' => $form['category'],
+        'branch' => $form['branch'],
+        'month' => $month,
+        'parameters' => array_values($rows),
+        'inspection_dates' => $inspectionDates,
+        'no_work_dates' => $noWorkDates,
+        'inspectors' => $inspectors
+    );
+}
