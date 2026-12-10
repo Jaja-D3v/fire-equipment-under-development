@@ -30,8 +30,8 @@ function dailyChecklistHeader($pdf, $report, $days, $widths, $continuation = fal
     $tableWidth = array_sum($widths);
     $logo = __DIR__ . '/../assets/img/KPPI-LOGO.webp';
     $ert = __DIR__ . '/../assets/img/ERT-LOGO.webp';
-    if (file_exists($logo)) $pdf->Image($logo, $left, 8, 42, 7, 'webp');
-    if (file_exists($ert)) $pdf->Image($ert, 398, 7, 12, 12, 'webp');
+    if (file_exists($logo)) $pdf->Image($logo, $left, 8, 55, 10, 'webp');
+    if (file_exists($ert)) $pdf->Image($ert, 398, 4, 15, 15, 'webp');
 
     $pdf->SetTextColor(0, 0, 0);
     $pdf->SetFont('dejavusans', 'B', 10);
@@ -40,7 +40,7 @@ function dailyChecklistHeader($pdf, $report, $days, $widths, $continuation = fal
     $pdf->SetFont('dejavusans', 'B', 8.5);
     $pdf->SetX($left);
     $pdf->Cell($tableWidth, 4.5, 'INSPECTION CHECKSHEET' . ($continuation ? ' (CONTINUED)' : ''), 0, 1, 'C');
-    $pdf->SetFont('dejavusans', '', 6.5);
+    $pdf->SetFont('dejavusans', 'B', 8.5);
     $pdf->SetXY($left, 20);
     $pdf->Cell($tableWidth / 2, 4, 'Branch: ' . dailyChecklistText($report['branch']), 0, 0, 'L');
     $pdf->Cell($tableWidth / 2, 4, 'Month: ' . date('F Y', strtotime($report['month'] . '-01')), 0, 1, 'R');
@@ -50,7 +50,7 @@ function dailyChecklistHeader($pdf, $report, $days, $widths, $continuation = fal
     $y = 25;
     $pdf->SetFillColor(78, 84, 90);
     $pdf->SetTextColor(255, 255, 255);
-    $pdf->SetFont('dejavusans', 'B', 7);
+    $pdf->SetFont('dejavusans', 'B', 10.5);
     foreach ($headers as $index => $header) {
         $pdf->MultiCell($widths[$index], 8, (string)$header, 1, 'C', true, 0, $x, $y, true, 0, false, true, 8, 'M');
         $x += $widths[$index];
