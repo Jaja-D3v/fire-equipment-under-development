@@ -222,6 +222,13 @@
 
     <?php if (in_array(strtolower(trim($_SESSION['Role'] ?? '')), ['admin', 'super admin'], true)): ?>
 
+      <li class="nav-item">
+        <a class="nav-link <?= basename($_SERVER['PHP_SELF']) === 'monthly-inventory.php' ? 'active' : '' ?>" href="monthly-inventory.php">
+          <i class="bi bi-box-seam me-2"></i>
+          Monthly Inventory
+        </a>
+      </li>
+
       <!-- Admin Pending Inspections -->
       <li class="nav-item">
 
