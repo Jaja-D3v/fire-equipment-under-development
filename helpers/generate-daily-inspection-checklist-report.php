@@ -183,14 +183,19 @@ function dailyChecklistDrawParameterSegment($pdf, $parameter, $segment, $x, $y, 
 
 
 
+
 function dailyChecklistDrawInspectorSection($pdf, $report, $days, $widths)
 {
     $left = 10;
     $tableWidth = array_sum($widths);
     $height = 40;
+    $signatureWidth = $widths[0] + $widths[1] + $widths[2];
 
     // Add 3mm space above the Legend
     $pdf->Ln(3);
+
+    $pdf->SetFont('dejavusans', '', 7);
+    $pdf->SetTextColor(0, 0, 0);
 
     $pdf->Cell(
         $tableWidth,
@@ -207,34 +212,190 @@ function dailyChecklistDrawInspectorSection($pdf, $report, $days, $widths)
 
     $y = $pdf->GetY() + 2;
 
-    $pdf->SetFont('dejavusans', 'B', 9.5);
-    $pdf->SetTextColor(255, 255, 255);
-    $pdf->MultiCell($widths[0] + $widths[1] + $widths[2], 6, 'Inspector name / signature', 1, 'C', true, 0, $left, $y, true, 0, false, true, 6, 'M');
-
-    $x = $left + $widths[0] + $widths[1] + $widths[2];
+    // Signature header
+    $headerHeight = 6;
 
     $pdf->SetFillColor(78, 84, 90);
     $pdf->SetTextColor(255, 255, 255);
+    $pdf->SetFont('dejavusans', 'B', 9.5);
+
+    $pdf->MultiCell(
+        $signatureWidth,
+        $headerHeight,
+        'Inspection and Approval',
+        1,
+        'C',
+        true,
+        0,
+        $left,
+        $y,
+        true,
+        0,
+        false,
+        true,
+        $headerHeight,
+        'M'
+    );
+
+    $x = $left + $signatureWidth;
 
     for ($day = 1; $day <= $days; $day++) {
-        $pdf->MultiCell($widths[$day + 2], 6, (string)$day, 1, 'C', true, 0, $x, $y, true, 0, false, true, 6, 'M');
+        $pdf->MultiCell(
+            $widths[$day + 2],
+            $headerHeight,
+            (string)$day,
+            1,
+            'C',
+            true,
+            0,
+            $x,
+            $y,
+            true,
+            0,
+            false,
+            true,
+            $headerHeight,
+            'M'
+        );
+
         $x += $widths[$day + 2];
     }
 
+    // Signature area
+    $y += $headerHeight;
+
     $pdf->SetTextColor(0, 0, 0);
-
-    $y += 6;
-
     $pdf->SetFont('dejavusans', '', 9.5);
-    $pdf->MultiCell($widths[0] + $widths[1] + $widths[2], $height, 'Inspector names are shown under the date of their submitted inspection.', 1, 'L', false, 0, $left, $y, true, 1, false, true, $height, 'M');
 
-    $x = $left + $widths[0] + $widths[1] + $widths[2];
+    // Left signature cell
+    $pdf->MultiCell(
+        $signatureWidth,
+        $height,
+        '',
+        1,
+        'C',
+        false,
+        0,
+        $left,
+        $y,
+        true,
+        0,
+        false,
+        true,
+        $height,
+        'M'
+    );
+
+    // Signature divider
+    $pdf->Line(
+        $left,
+        $y + ($height / 2),
+        $left + $signatureWidth,
+        $y + ($height / 2)
+    );
+
+    // Inspected by
+    $pdf->SetFont('dejavusans', 'B', 8);
+    $pdf->MultiCell(
+        $signatureWidth,
+        4,
+        'Inspected by:',
+        0,
+        'L',
+        false,
+        0,
+        $left + 3,
+        $y + 3,
+        true,
+        0,
+        false,
+        true,
+        4,
+        'M'
+    );
+
+    $pdf->SetFont('dejavusans', '', 8);
+    $pdf->MultiCell(
+        $signatureWidth - 6,
+        4,
+        '________________________________',
+        0,
+        'C',
+        false,
+        0,
+        $left + 3,
+        $y + 13,
+        true,
+        0,
+        false,
+        true,
+        4,
+        'M'
+    );
+
+    // Verified and approved by
+    $pdf->SetFont('dejavusans', 'B', 8);
+    $pdf->MultiCell(
+        $signatureWidth,
+        4,
+        'Verified & Approved by:',
+        0,
+        'L',
+        false,
+        0,
+        $left + 3,
+        $y + 23,
+        true,
+        0,
+        false,
+        true,
+        4,
+        'M'
+    );
+
+    $pdf->SetFont('dejavusans', '', 8);
+    $pdf->MultiCell(
+        $signatureWidth - 6,
+        4,
+        '________________________________',
+        0,
+        'C',
+        false,
+        0,
+        $left + 3,
+        $y + 33,
+        true,
+        0,
+        false,
+        true,
+        4,
+        'M'
+    );
+
+    // Daily inspector names
+    $x = $left + $signatureWidth;
 
     for ($day = 1; $day <= $days; $day++) {
         $date = $report['month'] . '-' . str_pad((string)$day, 2, '0', STR_PAD_LEFT);
         $cellWidth = $widths[$day + 2];
 
-        $pdf->MultiCell($cellWidth, $height, '', 1, 'C', false, 0, $x, $y, true, 1, false, true, $height, 'M');
+        $pdf->MultiCell(
+            $cellWidth,
+            $height,
+            '',
+            1,
+            'C',
+            false,
+            0,
+            $x,
+            $y,
+            true,
+            1,
+            false,
+            true,
+            $height,
+            'M'
+        );
 
         $names = implode("\n", $report['inspectors'][$date] ?? array());
 
@@ -244,8 +405,27 @@ function dailyChecklistDrawInspectorSection($pdf, $report, $days, $widths)
 
             $pdf->StartTransform();
             $pdf->Rotate(90, $centerX, $centerY);
+
             $pdf->SetFont('dejavusans', '', 9.5);
-            $pdf->MultiCell($height - 3, $cellWidth - 1, $names, 0, 'C', false, 0, $centerX - (($height - 3) / 2), $centerY - (($cellWidth - 1) / 2), true, 0, false, true, $cellWidth - 1, 'M');
+
+            $pdf->MultiCell(
+                $height - 3,
+                $cellWidth - 1,
+                $names,
+                0,
+                'C',
+                false,
+                0,
+                $centerX - (($height - 3) / 2),
+                $centerY - (($cellWidth - 1) / 2),
+                true,
+                0,
+                false,
+                true,
+                $cellWidth - 1,
+                'M'
+            );
+
             $pdf->StopTransform();
         }
 
@@ -254,6 +434,7 @@ function dailyChecklistDrawInspectorSection($pdf, $report, $days, $widths)
 
     $pdf->SetXY($left, $y + $height + 3);
     $pdf->SetFont('dejavusans', '', 9.5);
+    $pdf->SetTextColor(0, 0, 0);
 }
 
 function generateDailyInspectionChecklistReportPdf($report)
