@@ -352,13 +352,13 @@ foreach ($requiredStockBranches as $requiredStockBranch) {
                 .daily-maintenance-modal .form-label { color: #334866; font-size: .88rem; font-weight: 650 }
 
                 /* Monthly inspection maintenance */
-                #maintenance-category-monthly_inspection .monthly-maintenance { color: #24334d }
-                #maintenance-category-monthly_inspection .monthly-maintenance-heading,
-                #maintenance-category-monthly_inspection .monthly-card-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px }
-                #maintenance-category-monthly_inspection .monthly-maintenance-heading { margin-bottom: 20px }
-                #maintenance-category-monthly_inspection .monthly-eyebrow { display: block; color: #1677ff; font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 5px }
-                #maintenance-category-monthly_inspection h4, #maintenance-category-monthly_inspection h5 { color: #17233c; font-weight: 700 }
-                #maintenance-category-monthly_inspection p { color: #71809a; margin-bottom: 0 }
+                #maintenance-category-monthly_inspection .monthly-maintenance, #maintenance-category-monthly_inventory_categories .monthly-maintenance { color: #24334d }
+                #maintenance-category-monthly_inspection .monthly-maintenance-heading, #maintenance-category-monthly_inventory_categories .monthly-maintenance-heading,
+                #maintenance-category-monthly_inspection .monthly-card-title, #maintenance-category-monthly_inventory_categories .monthly-card-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px }
+                #maintenance-category-monthly_inspection .monthly-maintenance-heading, #maintenance-category-monthly_inventory_categories .monthly-maintenance-heading { margin-bottom: 20px }
+                #maintenance-category-monthly_inspection .monthly-eyebrow, #maintenance-category-monthly_inventory_categories .monthly-eyebrow { display: block; color: #1677ff; font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 5px }
+                #maintenance-category-monthly_inspection h4, #maintenance-category-monthly_inspection h5, #maintenance-category-monthly_inventory_categories h4, #maintenance-category-monthly_inventory_categories h5 { color: #17233c; font-weight: 700 }
+                #maintenance-category-monthly_inspection p, #maintenance-category-monthly_inventory_categories p { color: #71809a; margin-bottom: 0 }
                 #maintenance-category-monthly_inspection .monthly-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px }
                 #maintenance-category-monthly_inspection .monthly-card { border: 1px solid #e3ebf5; border-radius: 14px; padding: 18px; background: #fff }
                 #maintenance-category-monthly_inspection .monthly-card-title { margin-bottom: 16px }
@@ -453,6 +453,7 @@ foreach ($requiredStockBranches as $requiredStockBranch) {
                     <button type="button" class="maintenance-tab" data-category-tab="required_stock" onclick="showMaintenanceCategory('required_stock')"><i class="bi bi-boxes"></i> Required Stock</button>
                     <button type="button" class="maintenance-tab" data-category-tab="daily_parameters" onclick="showMaintenanceCategory('daily_parameters')"><i class="bi bi-clipboard2-check"></i> Daily Inspection</button>
                     <button type="button" class="maintenance-tab" data-category-tab="monthly_inspection" onclick="showMaintenanceCategory('monthly_inspection')"><i class="bi bi-calendar2-check"></i> Monthly Inspection</button>
+                    <button type="button" class="maintenance-tab" data-category-tab="monthly_inventory_categories" onclick="showMaintenanceCategory('monthly_inventory_categories')"><i class="bi bi-tags"></i> Inventory Categories</button>
                 </div>
                 <div class="container-fluid px-0" id="maintenance-options">
 
@@ -468,6 +469,9 @@ foreach ($requiredStockBranches as $requiredStockBranch) {
                             <div class="maintenance-panel">
                                 <?php include __DIR__ . '/partials/monthly-inspection-maintenance.php'; ?>
                             </div>
+                        </div>
+                        <div class="col-12 maintenance-category-panel d-none" id="maintenance-category-monthly_inventory_categories" data-category-panel="monthly_inventory_categories">
+                            <div class="maintenance-panel"><?php include __DIR__ . '/partials/monthly-inventory-category-maintenance.php'; ?></div>
                         </div>
 
                         <!-- BRANCH -->
@@ -1210,7 +1214,7 @@ foreach ($requiredStockBranches as $requiredStockBranch) {
 
     <script>
         const maintenanceCategoryStorageKey = 'kp-safehub.maintenance.active-category';
-        const maintenanceCategories = ['branch', 'placement', 'type', 'fire_class', 'capacity', 'required_stock', 'daily_parameters', 'monthly_inspection'];
+        const maintenanceCategories = ['branch', 'placement', 'type', 'fire_class', 'capacity', 'required_stock', 'daily_parameters', 'monthly_inspection', 'monthly_inventory_categories'];
         let activeMaintenanceCategory = 'branch';
 
         function isMaintenanceCategory(category) {
@@ -1231,7 +1235,7 @@ foreach ($requiredStockBranches as $requiredStockBranch) {
             activeMaintenanceCategory = category;
             document.querySelectorAll('[data-category-panel]').forEach(panel => panel.classList.toggle('d-none', panel.dataset.categoryPanel !== category));
             const addButton = document.getElementById('maintenance-add-new');
-            if (addButton) addButton.classList.toggle('d-none', category === 'required_stock' || category === 'daily_parameters' || category === 'monthly_inspection');
+            if (addButton) addButton.classList.toggle('d-none', category === 'required_stock' || category === 'daily_parameters' || category === 'monthly_inspection' || category === 'monthly_inventory_categories');
             document.querySelectorAll('[data-category-tab]').forEach(tab => {
                 const active = tab.dataset.categoryTab === category;
                 tab.classList.toggle('active', active);
@@ -1258,7 +1262,7 @@ foreach ($requiredStockBranches as $requiredStockBranch) {
             document.getElementById('addCategory').value = category;
         }
         const requestedMaintenanceCategory = <?php
-                                                $allowedCategories = ['branch', 'placement', 'type', 'fire_class', 'capacity', 'required_stock', 'daily_parameters', 'monthly_inspection'];
+                                                $allowedCategories = ['branch', 'placement', 'type', 'fire_class', 'capacity', 'required_stock', 'daily_parameters', 'monthly_inspection', 'monthly_inventory_categories'];
                                                 $requestedCategory = in_array($_GET['tab'] ?? '', $allowedCategories, true) ? $_GET['tab'] : 'branch';
                                                 if (!isset($_GET['tab'])) foreach ($allowedCategories as $categoryKey) {
                                                     if (isset($_GET[$categoryKey . '_search']) || isset($_GET[$categoryKey . '_page'])) $requestedCategory = $categoryKey;
@@ -1322,6 +1326,7 @@ foreach ($requiredStockBranches as $requiredStockBranch) {
     <script src="vendors/@coreui/coreui/js/coreui.bundle.min.js"></script>
 
     <script src="js/daily-category-maintenance.js?v=<?= filemtime(__DIR__ . '/js/daily-category-maintenance.js') ?>"></script>
+    <script src="js/monthly-inventory-category-maintenance.js?v=<?= filemtime(__DIR__ . '/js/monthly-inventory-category-maintenance.js') ?>"></script>
     <script src="js/monthly-inspection-maintenance.js?v=<?= filemtime(__DIR__ . '/js/monthly-inspection-maintenance.js') ?>"></script>
 
     <script src="vendors/simplebar/js/simplebar.min.js"></script>
