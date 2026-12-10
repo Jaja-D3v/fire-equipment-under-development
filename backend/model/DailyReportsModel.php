@@ -174,7 +174,7 @@ function dailyReportsMonthlyChecklist($form, $month)
     unset($parameter);
 
     $results = mysqli_prepare($conn, "SELECT DATE(COALESCE(r.inspection_date,t.submitted_at)) AS inspection_date,
-        t.parameter_id,answer.what_to_check_id,answer.status AS answer_status,t.submitted_by
+        t.parameter_id,answer.what_to_check_id,answer.status AS answer_status,t.submitted_by,t.reviewed_by,t.status AS transaction_status
         FROM transactions_tbl t
         LEFT JOIN daily_inspection_roster_tbl r ON r.transaction_id=t.transaction_id
         INNER JOIN daily_inspections_what_to_check_tbl answer ON answer.transaction_id=t.transaction_id
@@ -186,6 +186,8 @@ function dailyReportsMonthlyChecklist($form, $month)
     mysqli_stmt_execute($results);
     $inspectionDates = array();
     $inspectors = array();
+    $inspectedBy = array();
+    $approvedBy = array();
     foreach (mysqli_fetch_all(mysqli_stmt_get_result($results), MYSQLI_ASSOC) as $result) {
         $date = $result['inspection_date'];
         $parameterId = (int)$result['parameter_id'];
@@ -193,7 +195,15 @@ function dailyReportsMonthlyChecklist($form, $month)
         $key = $parameterId . ':' . $checklistId;
         $inspectionDates[$date] = true;
         $name = trim((string)$result['submitted_by']);
-        if ($name !== '') $inspectors[$date][$name] = true;
+        if ($name !== '') {
+            $nameKey = strtolower($name);
+            $inspectors[$date][$nameKey] = $name;
+            $inspectedBy[$nameKey] = $name;
+        }
+        $approver = trim((string)$result['reviewed_by']);
+        if ($approver !== '' && strtolower(trim((string)$result['transaction_status'])) === 'approved') {
+            $approvedBy[strtolower($approver)] = $approver;
+        }
         if (!isset($itemIndex[$key])) continue;
         $item = &$rows[$parameterId]['items'][$itemIndex[$key]];
         $item['marks'][$date][trim((string)$result['answer_status'])] = true;
@@ -210,7 +220,7 @@ function dailyReportsMonthlyChecklist($form, $month)
     $noWorkDates = array_fill_keys(array_column(mysqli_fetch_all(mysqli_stmt_get_result($noWork), MYSQLI_ASSOC), 'no_work_date'), true);
     mysqli_stmt_close($noWork);
 
-    foreach ($inspectors as $date => $names) $inspectors[$date] = array_keys($names);
+    foreach ($inspectors as $date => $names) $inspectors[$date] = array_values($names);
     return array(
         'category' => $form['category'],
         'branch' => $form['branch'],
@@ -218,6 +228,8 @@ function dailyReportsMonthlyChecklist($form, $month)
         'parameters' => array_values($rows),
         'inspection_dates' => $inspectionDates,
         'no_work_dates' => $noWorkDates,
-        'inspectors' => $inspectors
+        'inspectors' => $inspectors,
+        'inspected_by' => array_values($inspectedBy),
+        'approved_by' => array_values($approvedBy)
     );
 }

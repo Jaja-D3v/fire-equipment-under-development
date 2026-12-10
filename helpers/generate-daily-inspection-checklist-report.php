@@ -190,11 +190,13 @@ function dailyChecklistDrawInspectorSection($pdf, $report, $days, $widths)
     $tableWidth = array_sum($widths);
     $height = 40;
     $signatureWidth = $widths[0] + $widths[1] + $widths[2];
+    $inspectedBy = implode(' / ', $report['inspected_by'] ?? array());
+    $approvedBy = implode(' / ', $report['approved_by'] ?? array());
 
     // Add 3mm space above the Legend
     $pdf->Ln(3);
 
-    $pdf->SetFont('dejavusans', '', 7);
+    $pdf->SetFont('dejavusans', '', 10);
     $pdf->SetTextColor(0, 0, 0);
 
     $pdf->Cell(
@@ -314,22 +316,22 @@ function dailyChecklistDrawInspectorSection($pdf, $report, $days, $widths)
         'M'
     );
 
-    $pdf->SetFont('dejavusans', '', 8);
+    $pdf->SetFont('dejavusans', '', 9);
     $pdf->MultiCell(
         $signatureWidth - 6,
-        4,
-        '________________________________',
+        7,
+        $inspectedBy,
         0,
         'C',
         false,
         0,
         $left + 3,
-        $y + 13,
+        $y + 10,
         true,
         0,
         false,
         true,
-        4,
+        7,
         'M'
     );
 
@@ -353,22 +355,22 @@ function dailyChecklistDrawInspectorSection($pdf, $report, $days, $widths)
         'M'
     );
 
-    $pdf->SetFont('dejavusans', '', 8);
+    $pdf->SetFont('dejavusans', '', 10);
     $pdf->MultiCell(
         $signatureWidth - 6,
-        4,
-        '________________________________',
+        7,
+        $approvedBy,
         0,
         'C',
         false,
         0,
         $left + 3,
-        $y + 33,
+        $y + 30,
         true,
         0,
         false,
         true,
-        4,
+        7,
         'M'
     );
 
