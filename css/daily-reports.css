@@ -149,6 +149,29 @@ main.body input[type="month"]:focus {
 }
 
 /* Navigation */
+.daily-reports-pdf-btn {
+  min-height: 38px;
+  padding-inline: 1rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.daily-reports-calendar-nav {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: .75rem;
+}
+
+.daily-reports-calendar-nav > .btn {
+  min-width: 78px;
+  justify-self: start;
+}
+
+.daily-reports-calendar-nav > :last-child {
+  justify-self: end;
+}
+
 main.body a.btn-outline-primary {
   background: rgba(255, 255, 255, 0.75);
   border-color: #e5e9ef;
@@ -539,6 +562,10 @@ main.body .small.mt-3 .badge {
 
 /* RESPONSIVE */
 @media (max-width: 767.98px) {
+  .daily-reports-calendar-nav {
+    gap: .5rem;
+  }
+
   #dailyCalendar.daily-reports-calendar {
     gap: 5px;
   }

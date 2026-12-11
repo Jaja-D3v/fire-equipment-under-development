@@ -212,7 +212,7 @@
     <li class="nav-item">
       <a class="nav-link" href="daily-reports.php">
         <i class="nav-icon fa-solid fa-list-check"></i>
-        Daily Inspection
+        Daily Inspection(in progress)
       </a>
     </li>
 
@@ -225,7 +225,7 @@
       <li class="nav-item">
         <a class="nav-link <?= basename($_SERVER['PHP_SELF']) === 'monthly-inventory.php' ? 'active' : '' ?>" href="monthly-inventory.php">
           <i class="bi bi-box-seam me-2"></i>
-          Monthly Inventory
+          Monthly Inventory(in progress)
         </a>
       </li>
 
