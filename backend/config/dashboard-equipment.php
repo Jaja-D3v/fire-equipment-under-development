@@ -18,6 +18,22 @@ function getDashboardEquipmentRegistry()
             'color' => '#269b8d',
             'url' => 'chemical-spill-kit-inventory.php',
             'summary_function' => 'getDashboardChemicalSpillKitSummary'
+        ),
+        'daily_inspection' => array(
+            'id' => 'daily_inspection',
+            'label' => 'Daily Inspection',
+            'category' => 'Automatic Fire Suppression System',
+            'category_prefix' => 'Automatic Fire Suppression System-',
+            'icon' => 'bi-shield-check',
+            'color' => '#7b61c9',
+            'url' => 'daily-reports.php',
+            'summary_function' => 'getDashboardDailyInspectionSummary'
         )
     );
+}
+
+function getDashboardDailyInspectionCategoryPrefix()
+{
+    $registry = getDashboardEquipmentRegistry();
+    return $registry['daily_inspection']['category_prefix'] ?? '';
 }

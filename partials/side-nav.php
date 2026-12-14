@@ -217,11 +217,10 @@
 
     <li class="nav-item">
       <a class="nav-link" href="daily-reports.php">
-        <i class="nav-icon fa-solid fa-list-check"></i>
-        Daily Inspection(in progress)
+        <i class="fa-solid fa-list-check"></i>
+        Daily Inspection (In Progress)
       </a>
     </li>
-
 
 
 
