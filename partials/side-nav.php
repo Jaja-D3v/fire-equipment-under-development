@@ -28,6 +28,12 @@
           System Usage &amp; Monitoring
         </a>
       </li>
+      <li class="nav-item">
+        <a class="nav-link <?= basename($_SERVER['PHP_SELF']) === 'inspection-record-management.php' ? 'active' : '' ?>" href="inspection-record-management.php">
+          <i class="bi bi-clipboard-data me-2"></i>
+          Inspection Record Management
+        </a>
+      </li>
     <?php endif; ?>
 
 
