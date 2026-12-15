@@ -35,10 +35,33 @@ function dailyAuditMonthHeader($pdf, $report, $month, $days, $widths, $continuat
     $x = $left;
     $y = $pdf->GetY();
     $pdf->SetFont('dejavusans', 'B', 5.6);
+    $pdf->SetFillColor(128, 128, 128); // Gray background
+    $pdf->SetTextColor(255, 255, 255); // White text
+
     foreach ($headers as $index => $header) {
-        $pdf->MultiCell($widths[$index], 6, (string) $header, 1, 'C', false, 0, $x, $y, true, 0, false, true, 6, 'M');
+        $pdf->MultiCell(
+            $widths[$index],
+            6,
+            (string) $header,
+            1,
+            'C',
+            true,
+            0,
+            $x,
+            $y,
+            true,
+            0,
+            false,
+            true,
+            6,
+            'M'
+        );
+
         $x += $widths[$index];
     }
+
+    // Restore black text for inspection data rows.
+    $pdf->SetTextColor(0, 0, 0);
     $pdf->SetXY($left, $y + 6);
 }
 

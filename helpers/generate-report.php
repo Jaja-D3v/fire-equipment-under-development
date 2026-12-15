@@ -74,10 +74,10 @@ $pdf = new TCPDF(
 
 );
 
-$pdf->SetCreator( 'IMS Safety Management System' );
-$pdf->SetAuthor( 'KanePackage Philippine Inc.' );
-$pdf->SetTitle( 'Fire Extinguisher Inspection Checksheet' );
-$pdf->SetSubject( 'Approved Fire Extinguisher Inspection Report' );
+$pdf->SetCreator('IMS Safety Management System');
+$pdf->SetAuthor('KanePackage Philippine Inc.');
+$pdf->SetTitle('Fire Extinguisher Inspection Checksheet');
+$pdf->SetSubject('Approved Fire Extinguisher Inspection Report');
 $pdf->setPrintHeader(false);
 $pdf->setPrintFooter(false);
 $pdf->SetMargins(
@@ -598,16 +598,18 @@ function drawReportHeader(
 
     ];
 
+
     foreach ($infoItems as $i => $item) {
 
         $x = $infoX + (
             $i * $infoColW + 161.4
         );
 
+        // Header styling: gray background with bold white text.
         $pdf->SetFillColor(
-            215,
-            215,
-            215
+            128,
+            128,
+            128
         );
 
         $pdf->SetDrawColor(
@@ -621,14 +623,14 @@ function drawReportHeader(
         );
 
         $pdf->SetTextColor(
-            0,
-            0,
-            0
+            255,
+            255,
+            255
         );
 
         $pdf->SetFont(
             $font,
-            '',
+            'B',
             7
         );
 
@@ -647,10 +649,17 @@ function drawReportHeader(
             true
         );
 
+        // Restore white background for the value cell.
         $pdf->SetFillColor(
             255,
             255,
             255
+        );
+
+        $pdf->SetTextColor(
+            0,
+            0,
+            0
         );
 
         $pdf->SetXY(
@@ -763,6 +772,11 @@ function drawReportHeader(
         }
     }
 
+    // Restore default colors after the information section.
+    $pdf->SetTextColor(0, 0, 0);
+    $pdf->SetFillColor(255, 255, 255);
+
+
     $pdf->SetTextColor(
         0,
         0,
@@ -804,34 +818,40 @@ function drawReportHeader(
     );
 }
 
-// Render the table headers and column groups.
-function drawTableHeader(
-    $pdf,
-    $width,
-    $tableX,
-    $tableY
-) {
 
+/**
+ * Render the report table headers using a consistent gray background
+ * and bold white text, including grouped and individual column headers.
+ *
+ * @param TCPDF $pdf PDF instance.
+ * @param array $width Column widths.
+ * @param float $tableX Starting X position.
+ * @param float $tableY Starting Y position.
+ * @return float Y position immediately below the table header.
+ */
+function drawTableHeader($pdf, $width, $tableX, $tableY)
+{
     $font = 'dejavusans';
 
     $groupH  = 7;
     $headerH = 11;
 
-    $pdf->SetFont($font, '', 6.7);
-    $pdf->SetTextColor(0, 0, 0);
-    $pdf->SetFillColor(215, 215, 215);
+    // Apply consistent header styling.
+    $pdf->SetFont($font, 'B', 6.7);
+    $pdf->SetTextColor(255, 255, 255);
+    $pdf->SetFillColor(128, 128, 128);
     $pdf->SetDrawColor(0, 0, 0);
     $pdf->SetLineWidth(0.20);
 
     $x = $tableX;
 
+    // No. and Location.
     foreach (
         [
             'No.'      => 'no',
             'Location' => 'location'
         ] as $label => $key
     ) {
-
         $pdf->MultiCell(
             $width[$key],
             $groupH + $headerH,
@@ -854,13 +874,13 @@ function drawTableHeader(
         $x += $width[$key];
     }
 
+    // Unit Description group header.
     $unitWidth =
         $width['capacity'] +
         $width['type'] +
         $width['class'];
 
     $pdf->SetXY($x, $tableY);
-
     $pdf->Cell(
         $unitWidth,
         $groupH,
@@ -871,8 +891,8 @@ function drawTableHeader(
         true
     );
 
+    // Unit Description subheaders.
     $unitY = $tableY + $groupH;
-
     $ux = $x;
 
     foreach (
@@ -882,7 +902,6 @@ function drawTableHeader(
             'Class'    => 'class'
         ] as $label => $key
     ) {
-
         $pdf->MultiCell(
             $width[$key],
             $headerH,
@@ -905,6 +924,7 @@ function drawTableHeader(
         $ux += $width[$key];
     }
 
+    // Checkpoints group header.
     $checkpointWidth =
         $width['seal'] +
         $width['pin'] +
@@ -918,40 +938,33 @@ function drawTableHeader(
         $width['cleaning'];
 
     $pdf->SetXY($ux, $tableY);
-
     $pdf->Cell(
         $checkpointWidth,
         $groupH,
-        'Checkpoints  (NOTE: Put "√" if GOOD; "X" if NO GOOD)',
+        'Checkpoints (NOTE: Put "√" if GOOD; "X" if NO GOOD)',
         1,
         0,
         'C',
         true
     );
 
+    // Checkpoint subheaders.
     $checkpointHeaders = [
         'Seal' => 'seal',
         'Pin' => 'pin',
-        "Pressure
-(195
-psi)" => 'pressure',
+        "Pressure\n(195\npsi)" => 'pressure',
         'Hose' => 'hose',
         'Nozzle' => 'nozzle',
         'Belt' => 'belt',
-        "Cylinder
-(Body)" => 'cylinder',
-        "Demar-
-cation
-line" => 'demarcation',
+        "Cylinder\n(Body)" => 'cylinder',
+        "Demar-\ncation\nline" => 'demarcation',
         'Signage' => 'signage',
-        "Cleaning
-of unit" => 'cleaning'
+        "Cleaning\nof unit" => 'cleaning'
     ];
 
     $cx = $ux;
 
     foreach ($checkpointHeaders as $label => $key) {
-
         $pdf->MultiCell(
             $width[$key],
             $headerH,
@@ -974,21 +987,18 @@ of unit" => 'cleaning'
         $cx += $width[$key];
     }
 
+    // Remaining column headers.
     $rightHeaders = [
         'Comments' => 'comments',
-        "Status
-(\"✓\" or
-\"X\")" => 'status',
+        "Status\n(\"✓\" or\n\"X\")" => 'status',
         'Action Taken' => 'action',
-        "Target Date of
-Implementation" => 'target',
+        "Target Date of\nImplementation" => 'target',
         'Inspected By' => 'inspected_by'
     ];
 
     $rx = $cx;
 
     foreach ($rightHeaders as $label => $key) {
-
         $pdf->MultiCell(
             $width[$key],
             $groupH + $headerH,
@@ -1010,6 +1020,10 @@ Implementation" => 'target',
 
         $rx += $width[$key];
     }
+
+    // Restore normal text and fill colors for the report body.
+    $pdf->SetTextColor(0, 0, 0);
+    $pdf->SetFillColor(255, 255, 255);
 
     return $tableY + $groupH + $headerH;
 }

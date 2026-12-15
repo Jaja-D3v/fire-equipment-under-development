@@ -95,12 +95,34 @@ function auditPdfTableHeader($pdf, $report, $widths, $branch)
     $y = $pdf->GetY();
     $x = $leftMargin;
     $pdf->SetFont('dejavusans', 'B', 6.5);
+    $pdf->SetFillColor(128, 128, 128); // Gray background
+    $pdf->SetTextColor(255, 255, 255); // White text
 
     // Render each column header using its corresponding column width.
     foreach ($headers as $i => $label) {
-        $pdf->MultiCell($widths[$i], 8, $label, 1, 'C', false, 0, $x, $y, true, 0, false, true, 8, 'M');
+        $pdf->MultiCell(
+            $widths[$i],
+            8,
+            $label,
+            1,
+            'C',
+            true,
+            0,
+            $x,
+            $y,
+            true,
+            0,
+            false,
+            true,
+            8,
+            'M'
+        );
+
         $x += $widths[$i];
     }
+
+    // Restore default text color for the equipment rows.
+    $pdf->SetTextColor(0, 0, 0);
 
     // Position the cursor below the table headers for the equipment rows.
     $pdf->SetXY($leftMargin, $y + 8);

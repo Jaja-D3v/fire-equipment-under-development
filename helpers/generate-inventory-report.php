@@ -371,7 +371,6 @@ function drawReportHeader(
 function drawInventoryTableHeader($pdf, $x, $y, $widths)
 {
     $headers = array(
-
         'FE NO.',
         'Location',
         'Capacity',
@@ -383,11 +382,9 @@ function drawInventoryTableHeader($pdf, $x, $y, $widths)
         'Remarks'
     );
 
-
-
     $pdf->SetFont('helvetica', 'B', 7);
-    $pdf->SetTextColor(0, 0, 0);
-    $pdf->SetFillColor(235, 235, 235);
+    $pdf->SetTextColor(255, 255, 255); // White text
+    $pdf->SetFillColor(128, 128, 128); // Gray background
     $pdf->SetDrawColor(0, 0, 0);
     $pdf->SetLineWidth(0.20);
 
@@ -395,7 +392,9 @@ function drawInventoryTableHeader($pdf, $x, $y, $widths)
 
     foreach ($headers as $index => $header) {
         $w = $widths[$index];
+
         $pdf->SetXY($currentX, $y);
+
         $pdf->MultiCell(
             $w,
             7,
@@ -417,11 +416,13 @@ function drawInventoryTableHeader($pdf, $x, $y, $widths)
 
         $currentX += $w;
     }
-    $pdf->SetFillColor(235, 235, 235);
+
+    // Restore default colors for the succeeding data rows.
+    $pdf->SetTextColor(0, 0, 0);
+    $pdf->SetFillColor(255, 255, 255);
 
     return $y + 7;
 }
-
 
 
 function drawInventoryRow($pdf, $x, $y, $widths, $data, $number, $rowHeight)

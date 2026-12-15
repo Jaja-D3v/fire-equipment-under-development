@@ -174,7 +174,7 @@ function dailyReportsMonthlyChecklist($form, $month)
     unset($parameter);
 
     $results = mysqli_prepare($conn, "SELECT DATE(COALESCE(r.inspection_date,t.submitted_at)) AS inspection_date,
-        t.parameter_id,answer.what_to_check_id,answer.status AS answer_status,t.submitted_by,t.reviewed_by,t.status AS transaction_status
+        DATE(t.reviewed_at) AS approval_date,t.parameter_id,answer.what_to_check_id,answer.status AS answer_status,t.submitted_by,t.reviewed_by,t.status AS transaction_status
         FROM transactions_tbl t
         LEFT JOIN daily_inspection_roster_tbl r ON r.transaction_id=t.transaction_id
         INNER JOIN daily_inspections_what_to_check_tbl answer ON answer.transaction_id=t.transaction_id
@@ -186,6 +186,7 @@ function dailyReportsMonthlyChecklist($form, $month)
     mysqli_stmt_execute($results);
     $inspectionDates = array();
     $inspectors = array();
+    $approvers = array();
     $inspectedBy = array();
     $approvedBy = array();
     foreach (mysqli_fetch_all(mysqli_stmt_get_result($results), MYSQLI_ASSOC) as $result) {
@@ -203,6 +204,10 @@ function dailyReportsMonthlyChecklist($form, $month)
         $approver = trim((string)$result['reviewed_by']);
         if ($approver !== '' && strtolower(trim((string)$result['transaction_status'])) === 'approved') {
             $approvedBy[strtolower($approver)] = $approver;
+            $approvalDate = $result['approval_date'];
+            if ($approvalDate !== null && $approvalDate !== '') {
+                $approvers[$approvalDate][strtolower($approver)] = $approver;
+            }
         }
         if (!isset($itemIndex[$key])) continue;
         $item = &$rows[$parameterId]['items'][$itemIndex[$key]];
@@ -221,6 +226,7 @@ function dailyReportsMonthlyChecklist($form, $month)
     mysqli_stmt_close($noWork);
 
     foreach ($inspectors as $date => $names) $inspectors[$date] = array_values($names);
+    foreach ($approvers as $date => $names) $approvers[$date] = array_values($names);
     return array(
         'category' => $form['category'],
         'branch' => $form['branch'],
@@ -229,6 +235,7 @@ function dailyReportsMonthlyChecklist($form, $month)
         'inspection_dates' => $inspectionDates,
         'no_work_dates' => $noWorkDates,
         'inspectors' => $inspectors,
+        'approvers' => $approvers,
         'inspected_by' => array_values($inspectedBy),
         'approved_by' => array_values($approvedBy)
     );

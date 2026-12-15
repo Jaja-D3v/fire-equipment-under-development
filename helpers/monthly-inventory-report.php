@@ -55,17 +55,51 @@ function monthlyInventoryReportHeader($pdf, $category, $search, $generatedAt, $c
 }
 function monthlyInventoryReportTableHeader($pdf, $x, $y, $widths)
 {
-    $labels = array('ITEM CODE', 'LOCATION', 'TYPE', 'CONDITION STATUS', 'DATE INSTALLED', 'DATE REPLACED', 'REMARKS');
+    $labels = array(
+        'ITEM CODE',
+        'LOCATION',
+        'TYPE',
+        'CONDITION STATUS',
+        'DATE INSTALLED',
+        'DATE REPLACED',
+        'REMARKS'
+    );
+
     $pdf->SetFont('helvetica', 'B', 7);
-    $pdf->SetFillColor(235, 235, 235);
+    $pdf->SetFillColor(128, 128, 128); // Gray background
+    $pdf->SetTextColor(255, 255, 255); // White text
     $pdf->SetDrawColor(0, 0, 0);
     $pdf->SetLineWidth(0.20);
+
     $currentX = $x;
+
     foreach ($labels as $index => $label) {
         $pdf->SetXY($currentX, $y);
-        $pdf->MultiCell($widths[$index], 7, $label, 1, 'C', true, 0, $currentX, $y, true, 0, false, true, 7, 'M', true);
+        $pdf->MultiCell(
+            $widths[$index],
+            7,
+            $label,
+            1,
+            'C',
+            true,
+            0,
+            $currentX,
+            $y,
+            true,
+            0,
+            false,
+            true,
+            7,
+            'M',
+            true
+        );
+
         $currentX += $widths[$index];
     }
+
+    // Restore default text color for table contents.
+    $pdf->SetTextColor(0, 0, 0);
+
     return $y + 7;
 }
 function monthlyInventoryReportRow($pdf, $x, $y, $widths, $item, $shade)

@@ -23,6 +23,36 @@ function dailyChecklistMark($statuses)
     return implode('/', array_unique($marks));
 }
 
+function dailyChecklistDrawVerticalName($pdf, $names, $x, $y, $cellWidth, $rowHeight)
+{
+    $nameText = implode("\n", (array) $names);
+    if ($nameText === '') return;
+
+    $centerX = $x + ($cellWidth / 2);
+    $centerY = $y + ($rowHeight / 2);
+    $pdf->StartTransform();
+    $pdf->Rotate(90, $centerX, $centerY);
+    $pdf->SetFont('dejavusans', '', 7.5);
+    $pdf->MultiCell(
+        $rowHeight - 3,
+        $cellWidth - 1,
+        $nameText,
+        0,
+        'C',
+        false,
+        0,
+        $centerX - (($rowHeight - 3) / 2),
+        $centerY - (($cellWidth - 1) / 2),
+        true,
+        0,
+        false,
+        true,
+        $cellWidth - 1,
+        'M'
+    );
+    $pdf->StopTransform();
+}
+
 function dailyChecklistHeader($pdf, $report, $days, $widths, $continuation = false)
 {
     $pdf->AddPage('L', 'A3');
@@ -154,6 +184,17 @@ function dailyChecklistDrawParameterSegment($pdf, $parameter, $segment, $x, $y, 
                 $mark = 'NW';
             }
 
+            $isNoWork = $mark === 'NW';
+            if ($isNoWork) {
+                // Match the existing table header treatment for No Work days.
+                $pdf->SetFillColor(78, 84, 90);
+                $pdf->SetTextColor(255, 255, 255);
+            } elseif ($mark === 'X') {
+                $pdf->SetTextColor(220, 38, 38);
+            } else {
+                $pdf->SetTextColor(0, 0, 0);
+            }
+
             $pdf->SetFont('dejavusans', $mark === 'X' ? 'B' : '', 8.2);
 
             $pdf->MultiCell(
@@ -162,7 +203,7 @@ function dailyChecklistDrawParameterSegment($pdf, $parameter, $segment, $x, $y, 
                 $mark,
                 'LBR',
                 'C',
-                false,
+                $isNoWork,
                 0,
                 $cellX,
                 $rowY,
@@ -188,10 +229,26 @@ function dailyChecklistDrawInspectorSection($pdf, $report, $days, $widths)
 {
     $left = 10;
     $tableWidth = array_sum($widths);
-    $height = 40;
+    $minimumHeight = 40;
+    $maximumHeight = 80;
+    $headerHeight = 6;
     $signatureWidth = $widths[0] + $widths[1] + $widths[2];
     $inspectedBy = implode(' / ', $report['inspected_by'] ?? array());
     $approvedBy = implode(' / ', $report['approved_by'] ?? array());
+
+    // Keep the legend with its inspection/approval block. Previously the legend could
+    // remain at the bottom of one page while the block moved to the top of the next.
+    // A3 landscape is 297mm tall. The table starts at x=10 and ends at x=410,
+    // so reserve the matching 10mm physical margin below the final content.
+    $contentBottom = 287;
+    $sectionLeadHeight = 3 + 4 + 2 + $headerHeight;
+    if ($pdf->GetY() + $sectionLeadHeight + $minimumHeight > $contentBottom) {
+        dailyChecklistHeader($pdf, $report, $days, $widths, true);
+    }
+    // Expand the approval table with the available final-page space, but cap it so a
+    // sparse report does not create page-filling empty signature cells.
+    $availableHeight = $contentBottom - $pdf->GetY() - $sectionLeadHeight;
+    $height = min($maximumHeight, max($minimumHeight, $availableHeight));
 
     // Add 3mm space above the Legend
     $pdf->Ln(3);
@@ -208,19 +265,15 @@ function dailyChecklistDrawInspectorSection($pdf, $report, $days, $widths)
         'L'
     );
 
-    if ($pdf->GetY() + $height + 17 > 278) {
-        dailyChecklistHeader($pdf, $report, $days, $widths, true);
-    }
-
     $y = $pdf->GetY() + 2;
 
     // Signature header
-    $headerHeight = 6;
 
     $pdf->SetFillColor(78, 84, 90);
     $pdf->SetTextColor(255, 255, 255);
     $pdf->SetFont('dejavusans', 'B', 9.5);
 
+    $signatureRowHeight = $height / 2;
     $pdf->MultiCell(
         $signatureWidth,
         $headerHeight,
@@ -272,7 +325,7 @@ function dailyChecklistDrawInspectorSection($pdf, $report, $days, $widths)
     // Left signature cell
     $pdf->MultiCell(
         $signatureWidth,
-        $height,
+        $height + 5,
         '',
         1,
         'C',
@@ -284,14 +337,14 @@ function dailyChecklistDrawInspectorSection($pdf, $report, $days, $widths)
         0,
         false,
         true,
-        $height,
+        $height + 5,
         'M'
     );
 
     // Signature divider
     $pdf->Line(
         $left,
-        $y + ($height / 2),
+        $y + $signatureRowHeight,
         $left + $signatureWidth,
         $y + ($height / 2)
     );
@@ -326,7 +379,7 @@ function dailyChecklistDrawInspectorSection($pdf, $report, $days, $widths)
         false,
         0,
         $left + 3,
-        $y + 10,
+        $y + 4 + max(4, ($signatureRowHeight - 11) / 2),
         true,
         0,
         false,
@@ -346,7 +399,7 @@ function dailyChecklistDrawInspectorSection($pdf, $report, $days, $widths)
         false,
         0,
         $left + 3,
-        $y + 23,
+        $y + $signatureRowHeight + 3,
         true,
         0,
         false,
@@ -365,7 +418,7 @@ function dailyChecklistDrawInspectorSection($pdf, $report, $days, $widths)
         false,
         0,
         $left + 3,
-        $y + 30,
+        $y + $signatureRowHeight + 4 + max(4, ($signatureRowHeight - 11) / 2),
         true,
         0,
         false,
@@ -383,7 +436,7 @@ function dailyChecklistDrawInspectorSection($pdf, $report, $days, $widths)
 
         $pdf->MultiCell(
             $cellWidth,
-            $height,
+            $height + 5,
             '',
             1,
             'C',
@@ -395,41 +448,15 @@ function dailyChecklistDrawInspectorSection($pdf, $report, $days, $widths)
             1,
             false,
             true,
-            $height,
+            $height + 5,
             'M'
         );
 
-        $names = implode("\n", $report['inspectors'][$date] ?? array());
-
-        if ($names !== '') {
-            $centerX = $x + ($cellWidth / 2);
-            $centerY = $y + ($height / 2);
-
-            $pdf->StartTransform();
-            $pdf->Rotate(90, $centerX, $centerY);
-
-            $pdf->SetFont('dejavusans', '', 9.5);
-
-            $pdf->MultiCell(
-                $height - 3,
-                $cellWidth - 1,
-                $names,
-                0,
-                'C',
-                false,
-                0,
-                $centerX - (($height - 3) / 2),
-                $centerY - (($cellWidth - 1) / 2),
-                true,
-                0,
-                false,
-                true,
-                $cellWidth - 1,
-                'M'
-            );
-
-            $pdf->StopTransform();
-        }
+        // Keep the same two-row signature structure as the left-hand section.
+        // Submitted-by belongs to the inspection date; reviewed-by belongs to its actual approval date.
+        $pdf->Line($x, $y + $signatureRowHeight, $x + $cellWidth, $y + $signatureRowHeight);
+        dailyChecklistDrawVerticalName($pdf, $report['inspectors'][$date] ?? array(), $x, $y, $cellWidth, $signatureRowHeight);
+        dailyChecklistDrawVerticalName($pdf, $report['approvers'][$date] ?? array(), $x, $y + $signatureRowHeight, $cellWidth, $signatureRowHeight);
 
         $x += $cellWidth;
     }
@@ -468,7 +495,11 @@ function generateDailyInspectionChecklistReportPdf($report)
         $offset = 0;
         $continued = false;
         while ($offset < count($parameter['items'])) {
-            $available = 270 - $pdf->GetY();
+            // Use the same physical content boundary as the final approval section.
+            // The page number is drawn at Y=291, so inspection rows may use the
+            // area through Y=287 without colliding with the footer. Do not reserve
+            // the approval section here: it is only drawn after every checklist row.
+            $available = 287 - $pdf->GetY();
             $segment = array();
             $segmentHeight = 0;
             while ($offset < count($parameter['items'])) {
@@ -483,7 +514,7 @@ function generateDailyInspectionChecklistReportPdf($report)
                 continue;
             }
             $segmentY = $pdf->GetY();
-            dailyChecklistDrawParameterSegment($pdf, $parameter, $segment, 10, $segmentY, $widths, $days, $report, $segmentHeight, $continued);
+            dailyChecklistDrawParameterSegment($pdf, $parameter, $segment, 10, $segmentY, $widths, $days, $report, $segmentHeight , $continued);
             // The cells are positioned explicitly, so TCPDF's cursor is not a reliable
             // source for the next row. Advance exactly once from the captured start.
             $pdf->SetXY(10, $segmentY + $segmentHeight);
@@ -500,7 +531,8 @@ function generateDailyInspectionChecklistReportPdf($report)
     $pageCount = $pdf->getNumPages();
     for ($page = 1; $page <= $pageCount; $page++) {
         $pdf->setPage($page);
-        $pdf->SetXY(10, 286);
+        // Keep the page number below the 10mm report-content margin.
+        $pdf->SetXY(10, 291);
         $pdf->SetFont('dejavusans', '', 5.5);
         $pdf->Cell(400, 3, 'Page ' . $page . ' of ' . $pageCount, 0, 0, 'R');
     }
