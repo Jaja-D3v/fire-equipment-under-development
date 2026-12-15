@@ -136,16 +136,20 @@ function cskRequiredStockDuplicateExists($branch, $name, $excludeId = 0)
         }
         mysqli_free_result($result);
         return false;
-    } finally { mysqli_stmt_close($stmt); }
+    } finally {
+        mysqli_stmt_close($stmt);
+    }
 }
 
 function createRequiredStockMaterialsModel($name, $quantity, array $branches)
 {
     global $conn;
-    $name = trim((string) $name); $quantity = (int) $quantity;
+    $name = trim((string) $name);
+    $quantity = (int) $quantity;
     $branches = array_values(array_unique(array_filter(array_map('trim', $branches))));
     if (!cskRequiredStockValidName($name) || $quantity < 0 || !$branches) return false;
-    $insert = null; $started = false;
+    $insert = null;
+    $started = false;
     try {
         if (!mysqli_begin_transaction($conn)) throw new RuntimeException(mysqli_error($conn));
         $started = true;
@@ -162,27 +166,38 @@ function createRequiredStockMaterialsModel($name, $quantity, array $branches)
         if ($started) mysqli_rollback($conn);
         error_log('Required stock material create failed: ' . $error->getMessage());
         return false;
-    } finally { if ($insert) mysqli_stmt_close($insert); }
+    } finally {
+        if ($insert) mysqli_stmt_close($insert);
+    }
 }
 
 function updateRequiredStockMaterialModel($id, $branch, $name, $quantity)
 {
     global $conn;
-    $id = (int) $id; $branch = trim((string) $branch); $name = trim((string) $name); $quantity = (int) $quantity;
+    $id = (int) $id;
+    $branch = trim((string) $branch);
+    $name = trim((string) $name);
+    $quantity = (int) $quantity;
     if ($id <= 0 || $branch === '' || strtolower($branch) === 'all' || !cskRequiredStockValidName($name) || $quantity < 0) return false;
-    $lock = $update = null; $started = false;
+    $lock = $update = null;
+    $started = false;
     try {
         if (!mysqli_begin_transaction($conn)) throw new RuntimeException(mysqli_error($conn));
         $started = true;
         $lock = mysqli_prepare($conn, 'SELECT material_name FROM chemical_spill_kit_materials_tbl WHERE material_id = ? AND branch = ? AND is_active = 1 FOR UPDATE');
-        mysqli_stmt_bind_param($lock, 'is', $id, $branch); mysqli_stmt_execute($lock);
-        $result = mysqli_stmt_get_result($lock); $row = $result ? mysqli_fetch_assoc($result) : null; if ($result) mysqli_free_result($result);
+        mysqli_stmt_bind_param($lock, 'is', $id, $branch);
+        mysqli_stmt_execute($lock);
+        $result = mysqli_stmt_get_result($lock);
+        $row = $result ? mysqli_fetch_assoc($result) : null;
+        if ($result) mysqli_free_result($result);
         if (!$row || cskRequiredStockDuplicateExists($branch, $name, $id)) throw new RuntimeException('Missing or duplicate material.');
         if (cskRequiredStockMaterialKey($row['material_name']) !== cskRequiredStockMaterialKey($name)) {
-            $dependency = mysqli_prepare($conn,
+            $dependency = mysqli_prepare(
+                $conn,
                 'SELECT 1 FROM chemical_spill_kit_current_inventory_materials_tbl cm
                  INNER JOIN chemical_spill_kit_materials_inventory_tbl k ON k.chemical_spill_kit_id = cm.chemical_spill_kit_id
-                 WHERE k.branch = ? AND cm.material_name = ? LIMIT 1 FOR UPDATE');
+                 WHERE k.branch = ? AND cm.material_name = ? LIMIT 1 FOR UPDATE'
+            );
             mysqli_stmt_bind_param($dependency, 'ss', $branch, $row['material_name']);
             mysqli_stmt_execute($dependency);
             $dependencyResult = mysqli_stmt_get_result($dependency);
@@ -190,12 +205,14 @@ function updateRequiredStockMaterialModel($id, $branch, $name, $quantity)
             if ($dependencyResult) mysqli_free_result($dependencyResult);
             mysqli_stmt_close($dependency);
             if ($hasInventoryDependency) throw new RuntimeException('Material name cannot change while branch kit inventory uses it.');
-            $pending = mysqli_prepare($conn,
+            $pending = mysqli_prepare(
+                $conn,
                 "SELECT 1 FROM chemical_spill_kit_materials_checklist_tbl c
                  INNER JOIN chemical_spill_kit_inspection_tbl i ON i.inspection_id = c.inspection_id
                  INNER JOIN transactions_tbl t ON t.inspection_id = i.inspection_id
                    AND t.category = 'Chemical Spill Kit' AND t.transaction_type = 'inspection' AND t.status = 'pending'
-                 WHERE i.branch = ? AND c.material_name = ? LIMIT 1");
+                 WHERE i.branch = ? AND c.material_name = ? LIMIT 1"
+            );
             mysqli_stmt_bind_param($pending, 'ss', $branch, $row['material_name']);
             mysqli_stmt_execute($pending);
             $pendingResult = mysqli_stmt_get_result($pending);
@@ -211,8 +228,12 @@ function updateRequiredStockMaterialModel($id, $branch, $name, $quantity)
         return true;
     } catch (Throwable $error) {
         if ($started) mysqli_rollback($conn);
-        error_log('Required stock material update failed: ' . $error->getMessage()); return false;
-    } finally { if ($lock) mysqli_stmt_close($lock); if ($update) mysqli_stmt_close($update); }
+        error_log('Required stock material update failed: ' . $error->getMessage());
+        return false;
+    } finally {
+        if ($lock) mysqli_stmt_close($lock);
+        if ($update) mysqli_stmt_close($update);
+    }
 }
 
 // Delete is physical only when the configuration has no current-kit or pending-inspection dependency.
@@ -235,7 +256,8 @@ function deleteRequiredStockMaterialModel($id, $branch)
         $material = $result ? mysqli_fetch_assoc($result) : null;
         if ($result) mysqli_free_result($result);
         if (!$material) throw new RuntimeException('Material was not found in the selected branch.');
-        $dependency = mysqli_prepare($conn,
+        $dependency = mysqli_prepare(
+            $conn,
             "SELECT 1 FROM chemical_spill_kit_current_inventory_materials_tbl cm
              INNER JOIN chemical_spill_kit_materials_inventory_tbl k ON k.chemical_spill_kit_id = cm.chemical_spill_kit_id
              WHERE k.branch = ? AND cm.material_name = ?
@@ -244,7 +266,8 @@ function deleteRequiredStockMaterialModel($id, $branch)
              INNER JOIN chemical_spill_kit_inspection_tbl i ON i.inspection_id = c.inspection_id
              INNER JOIN transactions_tbl t ON t.inspection_id = i.inspection_id
                AND t.category = 'Chemical Spill Kit' AND t.transaction_type = 'inspection' AND t.status = 'pending'
-             WHERE i.branch = ? AND c.material_name = ? LIMIT 1");
+             WHERE i.branch = ? AND c.material_name = ? LIMIT 1"
+        );
         mysqli_stmt_bind_param($dependency, 'ssss', $branch, $material['material_name'], $branch, $material['material_name']);
         mysqli_stmt_execute($dependency);
         $dependencyResult = mysqli_stmt_get_result($dependency);
@@ -275,12 +298,18 @@ function deleteRequiredStockMaterialModel($id, $branch)
 function setRequiredStockMaterialActiveModel($id, $branch, $active)
 {
     global $conn;
-    $id = (int) $id; $branch = trim((string) $branch); $active = $active ? 1 : 0;
+    $id = (int) $id;
+    $branch = trim((string) $branch);
+    $active = $active ? 1 : 0;
     if ($id <= 0 || $branch === '' || strtolower($branch) === 'all') return false;
     $stmt = mysqli_prepare($conn, 'UPDATE chemical_spill_kit_materials_tbl SET is_active = ?, retired_at = CASE WHEN ? = 1 THEN NULL ELSE NOW() END WHERE material_id = ? AND branch = ?');
     if (!$stmt) return false;
-    try { mysqli_stmt_bind_param($stmt, 'iiis', $active, $active, $id, $branch); return mysqli_stmt_execute($stmt) && mysqli_stmt_affected_rows($stmt) === 1; }
-    finally { mysqli_stmt_close($stmt); }
+    try {
+        mysqli_stmt_bind_param($stmt, 'iiis', $active, $active, $id, $branch);
+        return mysqli_stmt_execute($stmt) && mysqli_stmt_affected_rows($stmt) === 1;
+    } finally {
+        mysqli_stmt_close($stmt);
+    }
 }
 
 // Update only one required-stock quantity, scoped by both material ID and branch.

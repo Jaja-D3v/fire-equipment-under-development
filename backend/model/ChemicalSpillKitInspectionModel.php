@@ -143,10 +143,12 @@ function updateChemicalSpillKitInventoryFromInspection($inspectionId, $kitId, $b
     if ($inspectionId <= 0 || $kitId <= 0 || trim($branch) === '' || trim($kitCode) === '') {
         throw new RuntimeException('Chemical Spill Kit inventory identity is invalid.');
     }
-    $stmt = mysqli_prepare($conn,
+    $stmt = mysqli_prepare(
+        $conn,
         'SELECT chemical_spill_kit_id FROM chemical_spill_kit_materials_inventory_tbl
          WHERE chemical_spill_kit_id = ? AND branch = ? AND chemical_spill_kit_code = ?
-           AND archived = 0 FOR UPDATE');
+           AND archived = 0 FOR UPDATE'
+    );
     try {
         mysqli_stmt_bind_param($stmt, 'iss', $kitId, $branch, $kitCode);
         mysqli_stmt_execute($stmt);
@@ -158,10 +160,12 @@ function updateChemicalSpillKitInventoryFromInspection($inspectionId, $kitId, $b
     }
     if (!$kit) throw new RuntimeException('The inspection kit is missing or archived.');
 
-    $stmt = mysqli_prepare($conn,
+    $stmt = mysqli_prepare(
+        $conn,
         'SELECT material_name, current_stocks, status, remarks
          FROM chemical_spill_kit_materials_checklist_tbl
-         WHERE inspection_id = ? ORDER BY checklist_id ASC FOR UPDATE');
+         WHERE inspection_id = ? ORDER BY checklist_id ASC FOR UPDATE'
+    );
     try {
         mysqli_stmt_bind_param($stmt, 'i', $inspectionId);
         mysqli_stmt_execute($stmt);
@@ -184,9 +188,11 @@ function chemicalSpillKitApprovedMaterials(array $rows)
     $materials = [];
     foreach ($rows as $row) {
         $key = chemicalSpillKitMaterialKey($row['material_name']);
-        if ($key === '' || isset($materials[$key])
+        if (
+            $key === '' || isset($materials[$key])
             || !chemicalSpillKitQuantityIsValid($row['current_stocks'])
-            || !in_array($row['status'], ['Good', 'No Good'], true)) return false;
+            || !in_array($row['status'], ['Good', 'No Good'], true)
+        ) return false;
         $materials[$key] = [
             'material_name' => chemicalSpillKitInventoryMaterialName($row['material_name']),
             'current_stock' => (int) trim((string) $row['current_stocks']),
@@ -225,9 +231,11 @@ function validateChemicalSpillKitEvaluationMaterials($submitted, array $rows, $b
             return false;
         }
         $key = chemicalSpillKitMaterialKey($row['material_name']);
-        if (!isset($expected[$key]) || $expected[$key]['status'] !== 'No Good'
+        if (
+            !isset($expected[$key]) || $expected[$key]['status'] !== 'No Good'
             || isset($submittedByKey[$key]) || !chemicalSpillKitQuantityIsValid($row['current_stock'] ?? null)
-            || !is_string($row['remarks'] ?? null) || strlen($row['remarks']) > 65535) {
+            || !is_string($row['remarks'] ?? null) || strlen($row['remarks']) > 65535
+        ) {
             return false;
         }
         $submittedByKey[$key] = $row;
@@ -262,10 +270,12 @@ function validateChemicalSpillKitEvaluationMaterials($submitted, array $rows, $b
 function saveChemicalSpillKitEvaluationMaterials($inspectionId, array $materials)
 {
     global $conn;
-    $stmt = mysqli_prepare($conn,
+    $stmt = mysqli_prepare(
+        $conn,
         'UPDATE chemical_spill_kit_materials_checklist_tbl
          SET current_stocks = ?, status = ?, remarks = ?
-         WHERE inspection_id = ? AND material_name = ?');
+         WHERE inspection_id = ? AND material_name = ?'
+    );
     if (!$stmt) throw new RuntimeException('Could not prepare corrected checklist update.');
     try {
         foreach ($materials as $material) {
@@ -355,10 +365,12 @@ function updateChemicalSpillKitEvaluation($inspectionId, $evaluationStatus, $app
         }
 
         if ($evaluationStatus === 'Approved') {
-            $checklistStmt = mysqli_prepare($conn,
+            $checklistStmt = mysqli_prepare(
+                $conn,
                 'SELECT material_name, current_stocks, status, remarks
                  FROM chemical_spill_kit_materials_checklist_tbl
-                 WHERE inspection_id = ? ORDER BY checklist_id ASC FOR UPDATE');
+                 WHERE inspection_id = ? ORDER BY checklist_id ASC FOR UPDATE'
+            );
             if (!$checklistStmt) {
                 throw new RuntimeException('Could not prepare pending checklist lookup.');
             }
@@ -458,10 +470,12 @@ function insertChemicalInspection($code, $branch, $location, $inspected_by, $dat
         mysqli_begin_transaction($conn);
         $transactionStarted = true;
         // Recheck the kit identity inside the transaction before saving the snapshot.
-        $stmt = mysqli_prepare($conn,
+        $stmt = mysqli_prepare(
+            $conn,
             'SELECT chemical_spill_kit_id FROM chemical_spill_kit_materials_inventory_tbl
              WHERE chemical_spill_kit_id = ? AND branch = ? AND chemical_spill_kit_code = ?
-               AND archived = 0 FOR UPDATE');
+               AND archived = 0 FOR UPDATE'
+        );
         mysqli_stmt_bind_param($stmt, 'iss', $chemical_spill_kit_id, $branch, $code);
         mysqli_stmt_execute($stmt);
         $result = mysqli_stmt_get_result($stmt);
@@ -475,10 +489,12 @@ function insertChemicalInspection($code, $branch, $location, $inspected_by, $dat
         $materials = validateChemicalSpillKitMaterials($submitted, $configured);
         if ($materials === false) throw new RuntimeException('Inspection materials or quantities are invalid.');
 
-        $stmt = mysqli_prepare($conn,
+        $stmt = mysqli_prepare(
+            $conn,
             'INSERT INTO chemical_spill_kit_inspection_tbl
              (chemical_spill_kit_id, chemical_spill_kit_code, location, branch, inspected_by, inspection_date)
-             VALUES (?, ?, ?, ?, ?, NOW())');
+             VALUES (?, ?, ?, ?, ?, NOW())'
+        );
         mysqli_stmt_bind_param($stmt, 'issss', $chemical_spill_kit_id, $code, $location, $branch, $inspected_by);
         mysqli_stmt_execute($stmt);
         $inspectionId = mysqli_insert_id($conn);
@@ -486,9 +502,11 @@ function insertChemicalInspection($code, $branch, $location, $inspected_by, $dat
         $stmt = null;
 
         // Keep the historical column name and store one snapshot row per configured material.
-        $stmt = mysqli_prepare($conn,
+        $stmt = mysqli_prepare(
+            $conn,
             'INSERT INTO chemical_spill_kit_materials_checklist_tbl
-             (inspection_id, material_name, current_stocks, status, remarks) VALUES (?, ?, ?, ?, ?)');
+             (inspection_id, material_name, current_stocks, status, remarks) VALUES (?, ?, ?, ?, ?)'
+        );
         foreach ($materials as $key => $material) {
             $name = $configured[$key]['checklist_name'];
             $stock = (string) $material['current_stock'];
@@ -500,10 +518,12 @@ function insertChemicalInspection($code, $branch, $location, $inspected_by, $dat
         mysqli_stmt_close($stmt);
         $stmt = null;
         $category = 'Chemical Spill Kit';
-        $stmt = mysqli_prepare($conn,
+        $stmt = mysqli_prepare(
+            $conn,
             "INSERT INTO transactions_tbl
              (category, branch, inspection_id, transaction_type, status, submitted_by)
-             VALUES (?, ?, ?, 'inspection', 'pending', ?)");
+             VALUES (?, ?, ?, 'inspection', 'pending', ?)"
+        );
         mysqli_stmt_bind_param($stmt, 'ssis', $category, $branch, $inspectionId, $submitted_by);
         mysqli_stmt_execute($stmt);
         mysqli_commit($conn);

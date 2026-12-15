@@ -123,7 +123,9 @@ function getArchivedChemicalSpillKits($branch, $limit = 10, $offset = 0, $search
         foreach ($rows as &$row) $row = attachChemicalSpillKitMaterials($row);
         unset($row);
         return $rows;
-    } finally { mysqli_stmt_close($stmt); }
+    } finally {
+        mysqli_stmt_close($stmt);
+    }
 }
 
 function getArchivedChemicalSpillKitCount($branch, $search = '')
@@ -141,7 +143,9 @@ function getArchivedChemicalSpillKitCount($branch, $search = '')
         $row = mysqli_fetch_assoc($result);
         mysqli_free_result($result);
         return (int) ($row['total'] ?? 0);
-    } finally { mysqli_stmt_close($stmt); }
+    } finally {
+        mysqli_stmt_close($stmt);
+    }
 }
 
 function restoreChemicalSpillKit($kitId, $branch)
@@ -152,7 +156,9 @@ function restoreChemicalSpillKit($kitId, $branch)
     try {
         mysqli_stmt_bind_param($stmt, 'iss', $kitId, $branch, $branch);
         return mysqli_stmt_execute($stmt) && mysqli_stmt_affected_rows($stmt) === 1;
-    } finally { mysqli_stmt_close($stmt); }
+    } finally {
+        mysqli_stmt_close($stmt);
+    }
 }
 
 
@@ -308,9 +314,11 @@ function updateSpillKitMaterials($id, $location, $submitted, $branch = '')
     try {
         mysqli_begin_transaction($conn);
         // Lock by both kit and branch before reading/updating its companion records.
-        $stmt = mysqli_prepare($conn,
+        $stmt = mysqli_prepare(
+            $conn,
             'SELECT chemical_spill_kit_id FROM chemical_spill_kit_materials_inventory_tbl
-             WHERE chemical_spill_kit_id = ? AND branch = ? AND archived = 0 FOR UPDATE');
+             WHERE chemical_spill_kit_id = ? AND branch = ? AND archived = 0 FOR UPDATE'
+        );
         mysqli_stmt_bind_param($stmt, 'is', $id, $branch);
         mysqli_stmt_execute($stmt);
         $result = mysqli_stmt_get_result($stmt);
@@ -324,9 +332,11 @@ function updateSpillKitMaterials($id, $location, $submitted, $branch = '')
         $existing = getChemicalSpillKitCurrentMaterials($id, true);
         $materials = validateChemicalSpillKitMaterials($submitted, $configured, $existing);
         if ($materials === false) throw new RuntimeException('Material names or quantities are invalid.');
-        $stmt = mysqli_prepare($conn,
+        $stmt = mysqli_prepare(
+            $conn,
             'UPDATE chemical_spill_kit_materials_inventory_tbl SET location = ?
-             WHERE chemical_spill_kit_id = ? AND branch = ?');
+             WHERE chemical_spill_kit_id = ? AND branch = ?'
+        );
         mysqli_stmt_bind_param($stmt, 'sis', $location, $id, $branch);
         mysqli_stmt_execute($stmt);
         saveChemicalSpillKitCurrentMaterials($id, $materials, $existing);
@@ -347,9 +357,11 @@ function addNewChemicalSpillKit($code, $branch, $location, $submitted)
     $stmt = null;
     try {
         mysqli_begin_transaction($conn);
-        if (!preg_match('/^CSK-\d+$/D', $code) || trim($location) === ''
+        if (
+            !preg_match('/^CSK-\d+$/D', $code) || trim($location) === ''
             || !chemicalSpillKitBranchIsActive($branch)
-            || chemicalSpillKitCodeExists($code, $branch, true) !== false) {
+            || chemicalSpillKitCodeExists($code, $branch, true) !== false
+        ) {
             throw new RuntimeException('Invalid or duplicate kit identity.');
         }
         $configured = getChemicalSpillKitConfiguredMaterials($branch);
@@ -357,10 +369,12 @@ function addNewChemicalSpillKit($code, $branch, $location, $submitted)
         $materials = validateChemicalSpillKitMaterials($submitted, $configured);
         if ($materials === false) throw new RuntimeException('Material names or quantities are invalid.');
         // Keep legacy quantity columns intact; no quantities are written to the parent.
-        $stmt = mysqli_prepare($conn,
+        $stmt = mysqli_prepare(
+            $conn,
             'INSERT INTO chemical_spill_kit_materials_inventory_tbl
              (chemical_spill_kit_code, branch, location, archived, is_inspected_this_month)
-             VALUES (?, ?, ?, 0, 0)');
+             VALUES (?, ?, ?, 0, 0)'
+        );
         mysqli_stmt_bind_param($stmt, 'sss', $code, $branch, $location);
         mysqli_stmt_execute($stmt);
         $kitId = mysqli_insert_id($conn);

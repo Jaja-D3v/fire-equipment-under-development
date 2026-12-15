@@ -6,7 +6,8 @@ function auditReportOptions()
 {
     global $conn;
     // Collect branches from shared configuration and current active inventory.
-    $branchResult = mysqli_query($conn,
+    $branchResult = mysqli_query(
+        $conn,
         "SELECT TRIM(value) AS value FROM maintenance_dropdown_tbl
         WHERE category = 'branch' AND status = 'active' AND TRIM(value) <> ''
         UNION SELECT TRIM(branch) AS value FROM fire_extinguishers_tbl
@@ -14,13 +15,15 @@ function auditReportOptions()
         UNION SELECT TRIM(branch) AS value FROM chemical_spill_kit_materials_inventory_tbl
         WHERE archived = 0 AND TRIM(branch) <> ''
         UNION SELECT TRIM(branch) AS value FROM daily_inspection_category_tbl
-        WHERE active = 1 AND TRIM(branch) <> '' ORDER BY value");
+        WHERE active = 1 AND TRIM(branch) <> '' ORDER BY value"
+    );
     if (!$branchResult) {
         throw new RuntimeException('Could not load annual report branches: ' . mysqli_error($conn));
     }
     $branches = mysqli_fetch_all($branchResult, MYSQLI_ASSOC);
     mysqli_free_result($branchResult);
-    $rangeResult = mysqli_query($conn,
+    $rangeResult = mysqli_query(
+        $conn,
         "SELECT MIN(report_year) AS first_year FROM (
             SELECT YEAR(date_inspected) AS report_year
             FROM inspection_checklist_tbl
@@ -39,7 +42,8 @@ function auditReportOptions()
             SELECT YEAR(no_work_date) AS report_year
             FROM daily_inspection_no_work_dates
             WHERE no_work_date >= '1900-01-01'
-        ) report_years");
+        ) report_years"
+    );
     if (!$rangeResult) {
         throw new RuntimeException('Could not load annual report years: ' . mysqli_error($conn));
     }
@@ -147,9 +151,11 @@ function auditBuildMonthlyRows($equipment, $inspections)
 {
     $completed = [];
     foreach ($inspections as $inspection) {
-        if ($inspection['evaluation_status'] !== 'Approved'
+        if (
+            $inspection['evaluation_status'] !== 'Approved'
             || trim((string) $inspection['verified_and_approved_by']) === ''
-            || inspectionApprovalValidationErrors($inspection)) continue;
+            || inspectionApprovalValidationErrors($inspection)
+        ) continue;
         $month = (int) date('n', strtotime($inspection['date_inspected']));
         $completed[(int) $inspection['equipment_id']][$month] = true;
     }
@@ -167,8 +173,20 @@ function auditBuildMonthlyRows($equipment, $inspections)
         }
     }
     unset($item);
-    $monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
-        'July', 'August', 'September', 'October', 'November', 'December'];
+    $monthNames = [
+        'January',
+        'February',
+        'March',
+        'April',
+        'May',
+        'June',
+        'July',
+        'August',
+        'September',
+        'October',
+        'November',
+        'December'
+    ];
     $monthlySummary = [];
     foreach ($monthNames as $index => $monthName) {
         $monthlySummary[] = [
@@ -177,9 +195,13 @@ function auditBuildMonthlyRows($equipment, $inspections)
             'not_inspected' => count($equipment) - $monthlyInspected[$index]
         ];
     }
-    return ['rows' => $equipment, 'total_equipment' => count($equipment),
-        'completed' => $total, 'missing' => count($equipment) * 12 - $total,
-        'monthly_summary' => $monthlySummary];
+    return [
+        'rows' => $equipment,
+        'total_equipment' => count($equipment),
+        'completed' => $total,
+        'missing' => count($equipment) * 12 - $total,
+        'monthly_summary' => $monthlySummary
+    ];
 }
 
 function auditGetAnnualReport($year, $branch)
@@ -242,8 +264,20 @@ function auditBuildChemicalSpillKitMonthlyRows($equipment, $inspections)
     }
     unset($item);
 
-    $monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
-        'July', 'August', 'September', 'October', 'November', 'December'];
+    $monthNames = [
+        'January',
+        'February',
+        'March',
+        'April',
+        'May',
+        'June',
+        'July',
+        'August',
+        'September',
+        'October',
+        'November',
+        'December'
+    ];
     $monthlySummary = [];
     foreach ($monthNames as $index => $monthName) {
         $monthlySummary[] = [
@@ -253,9 +287,13 @@ function auditBuildChemicalSpillKitMonthlyRows($equipment, $inspections)
         ];
     }
 
-    return ['rows' => $equipment, 'total_equipment' => count($equipment),
-        'completed' => $total, 'missing' => count($equipment) * 12 - $total,
-        'monthly_summary' => $monthlySummary];
+    return [
+        'rows' => $equipment,
+        'total_equipment' => count($equipment),
+        'completed' => $total,
+        'missing' => count($equipment) * 12 - $total,
+        'monthly_summary' => $monthlySummary
+    ];
 }
 
 function auditGetChemicalSpillKitAnnualReport($year, $branch)

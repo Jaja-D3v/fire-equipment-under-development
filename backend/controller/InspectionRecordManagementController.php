@@ -31,22 +31,38 @@ if (empty($_SESSION['inspection_record_management_csrf'])) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'update') {
     header('Content-Type: application/json; charset=utf-8');
     if (!is_string($_POST['csrf_token'] ?? null) || !hash_equals($_SESSION['inspection_record_management_csrf'], $_POST['csrf_token'])) {
-        http_response_code(403); echo json_encode(array('success'=>false,'message'=>'Invalid security token. Reopen the inspection record.')); exit;
+        http_response_code(403);
+        echo json_encode(array('success' => false, 'message' => 'Invalid security token. Reopen the inspection record.'));
+        exit;
     }
-    $reason=trim((string)($_POST['modification_reason']??''));
-    $payload=json_decode((string)($_POST['payload_json']??''),true);
-    $transactionId=(int)($_POST['transaction_id']??0);
-    if($transactionId<=0 || !is_array($payload) || $reason==='' || strlen($reason)>1000){http_response_code(422); echo json_encode(array('success'=>false,'message'=>'A valid modification reason and inspection changes are required.')); exit;}
-    try { $result=updateInspectionRecordManagementRecord($transactionId,$payload,$reason,trim((string)($_SESSION['EmployeeName']??$_SESSION['id']??'Super Admin'))); echo json_encode(array('success'=>true,'result'=>$result)); }
-    catch(Throwable $error){http_response_code(422); echo json_encode(array('success'=>false,'message'=>$error->getMessage()));} exit;
+    $reason = trim((string)($_POST['modification_reason'] ?? ''));
+    $payload = json_decode((string)($_POST['payload_json'] ?? ''), true);
+    $transactionId = (int)($_POST['transaction_id'] ?? 0);
+    if ($transactionId <= 0 || !is_array($payload) || $reason === '' || strlen($reason) > 1000) {
+        http_response_code(422);
+        echo json_encode(array('success' => false, 'message' => 'A valid modification reason and inspection changes are required.'));
+        exit;
+    }
+    try {
+        $result = updateInspectionRecordManagementRecord($transactionId, $payload, $reason, trim((string)($_SESSION['EmployeeName'] ?? $_SESSION['id'] ?? 'Super Admin')));
+        echo json_encode(array('success' => true, 'result' => $result));
+    } catch (Throwable $error) {
+        http_response_code(422);
+        echo json_encode(array('success' => false, 'message' => $error->getMessage()));
+    }
+    exit;
 }
 
 if (($_GET['action'] ?? '') === 'details') {
     header('Content-Type: application/json; charset=utf-8');
     $transactionId = (int) ($_GET['transaction_id'] ?? 0);
     $record = $transactionId > 0 ? getInspectionRecordByTransaction($transactionId) : null;
-    if (!$record) { http_response_code(404); echo json_encode(array('success' => false, 'message' => 'Inspection record not found.')); exit; }
-    echo json_encode(array('success' => true, 'data' => $record, 'csrf_token'=>$_SESSION['inspection_record_management_csrf']));
+    if (!$record) {
+        http_response_code(404);
+        echo json_encode(array('success' => false, 'message' => 'Inspection record not found.'));
+        exit;
+    }
+    echo json_encode(array('success' => true, 'data' => $record, 'csrf_token' => $_SESSION['inspection_record_management_csrf']));
     exit;
 }
 

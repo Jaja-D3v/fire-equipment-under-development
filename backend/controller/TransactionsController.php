@@ -28,8 +28,10 @@ $transactionsAllBranches = false;
 // Admin can select a valid branch or All Branches. Inspector always uses the session branch.
 if ($transactionsRole === 'admin' || $transactionsRole === 'super admin') {
     // Super Admin defaults to all branches independently of the assigned branch.
-    if ($transactionsBranchParam === 'all' ||
-        ($transactionsRole === 'super admin' && !in_array($transactionsBranchParam, $transactionsBranches, true))) {
+    if (
+        $transactionsBranchParam === 'all' ||
+        ($transactionsRole === 'super admin' && !in_array($transactionsBranchParam, $transactionsBranches, true))
+    ) {
         $transactionsAllBranches = true;
         $transactionsSelectedBranch = '';
     } elseif (in_array($transactionsBranchParam, $transactionsBranches, true)) {

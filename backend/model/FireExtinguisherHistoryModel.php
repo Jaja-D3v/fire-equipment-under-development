@@ -212,7 +212,7 @@ function getFireExtinguisherHistoryTimeline($records)
             <=> strtotime($b['date'] ?? '');
     });
 
-  
+
 
     return $timeline;
 }

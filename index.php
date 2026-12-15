@@ -175,7 +175,7 @@
     <script>
         setTimeout(function() {
             window.location.replace("authentication/login.php");
-        }, 3000);
+        }, 1500);
     </script>
 
 </body>

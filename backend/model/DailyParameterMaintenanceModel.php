@@ -138,10 +138,19 @@ function dailyParameterMaintenanceSaveChecklist($id, $parameterId, $what, $how, 
 function dailyCategorySetupBranches($allowedBranch = '')
 {
     $sql = "SELECT DISTINCT value AS branch FROM maintenance_dropdown_tbl WHERE category='branch' AND status='active'";
-    $types = ''; $values = array();
-    if ($allowedBranch !== '') { $sql .= ' AND value=?'; $types .= 's'; $values[] = $allowedBranch; }
+    $types = '';
+    $values = array();
+    if ($allowedBranch !== '') {
+        $sql .= ' AND value=?';
+        $types .= 's';
+        $values[] = $allowedBranch;
+    }
     $sql .= ' UNION SELECT DISTINCT branch FROM daily_inspection_category_tbl';
-    if ($allowedBranch !== '') { $sql .= ' WHERE branch=?'; $types .= 's'; $values[] = $allowedBranch; }
+    if ($allowedBranch !== '') {
+        $sql .= ' WHERE branch=?';
+        $types .= 's';
+        $values[] = $allowedBranch;
+    }
     $sql .= ' ORDER BY branch';
     return dailyParameterMaintenanceRows($sql, $types, $values);
 }
@@ -178,31 +187,67 @@ function dailyCategorySetupSaveEdit($category, $parameters, $actor)
     try {
         $categoryId = (int)$category['category_id'];
         $stmt = mysqli_prepare($conn, 'UPDATE daily_inspection_category_tbl SET category=? WHERE category_id=? AND branch=? AND location=?');
-        mysqli_stmt_bind_param($stmt, 'siss', $category['category'], $categoryId, $category['branch'], $category['location']); mysqli_stmt_execute($stmt); mysqli_stmt_close($stmt);
+        mysqli_stmt_bind_param($stmt, 'siss', $category['category'], $categoryId, $category['branch'], $category['location']);
+        mysqli_stmt_execute($stmt);
+        mysqli_stmt_close($stmt);
         $existing = dailyParameterMaintenanceRows('SELECT id FROM daily_parameter_tbl WHERE category_id=?', 'i', array($categoryId));
         $keepParameters = array();
         foreach ($parameters as $parameter) {
             $parameterId = (int)($parameter['id'] ?? 0);
             if ($parameterId > 0) {
                 $stmt = mysqli_prepare($conn, 'UPDATE daily_parameter_tbl SET parameter=?, category=?, location=? WHERE id=? AND category_id=?');
-                mysqli_stmt_bind_param($stmt, 'sssii', $parameter['parameter'], $category['category'], $parameter['location'], $parameterId, $categoryId); mysqli_stmt_execute($stmt); mysqli_stmt_close($stmt);
+                mysqli_stmt_bind_param($stmt, 'sssii', $parameter['parameter'], $category['category'], $parameter['location'], $parameterId, $categoryId);
+                mysqli_stmt_execute($stmt);
+                mysqli_stmt_close($stmt);
             } else {
                 $stmt = mysqli_prepare($conn, 'INSERT INTO daily_parameter_tbl (parameter,category,category_id,branch,location,added_by,active) VALUES (?,?,?,?,?,?,1)');
-                mysqli_stmt_bind_param($stmt, 'ssisss', $parameter['parameter'], $category['category'], $categoryId, $category['branch'], $parameter['location'], $actor); mysqli_stmt_execute($stmt); $parameterId=(int)mysqli_insert_id($conn); mysqli_stmt_close($stmt);
+                mysqli_stmt_bind_param($stmt, 'ssisss', $parameter['parameter'], $category['category'], $categoryId, $category['branch'], $parameter['location'], $actor);
+                mysqli_stmt_execute($stmt);
+                $parameterId = (int)mysqli_insert_id($conn);
+                mysqli_stmt_close($stmt);
             }
             $keepParameters[$parameterId] = true;
-            $existingItems = dailyParameterMaintenanceChecklist($parameterId); $keepItems = array();
+            $existingItems = dailyParameterMaintenanceChecklist($parameterId);
+            $keepItems = array();
             foreach ($parameter['checklist'] as $item) {
                 $itemId = (int)($item['id'] ?? 0);
-                if ($itemId > 0) { $stmt=mysqli_prepare($conn,'UPDATE daily_what_to_check_tbl SET what_to_check=?,how_to_check=? WHERE id=? AND parameter_id=?'); mysqli_stmt_bind_param($stmt,'ssii',$item['what_to_check'],$item['how_to_check'],$itemId,$parameterId); mysqli_stmt_execute($stmt); mysqli_stmt_close($stmt); }
-                else { $stmt=mysqli_prepare($conn,'INSERT INTO daily_what_to_check_tbl (parameter_id,what_to_check,how_to_check,added_by) VALUES (?,?,?,?)'); mysqli_stmt_bind_param($stmt,'isss',$parameterId,$item['what_to_check'],$item['how_to_check'],$actor); mysqli_stmt_execute($stmt); $itemId=(int)mysqli_insert_id($conn); mysqli_stmt_close($stmt); }
-                $keepItems[$itemId]=true;
+                if ($itemId > 0) {
+                    $stmt = mysqli_prepare($conn, 'UPDATE daily_what_to_check_tbl SET what_to_check=?,how_to_check=? WHERE id=? AND parameter_id=?');
+                    mysqli_stmt_bind_param($stmt, 'ssii', $item['what_to_check'], $item['how_to_check'], $itemId, $parameterId);
+                    mysqli_stmt_execute($stmt);
+                    mysqli_stmt_close($stmt);
+                } else {
+                    $stmt = mysqli_prepare($conn, 'INSERT INTO daily_what_to_check_tbl (parameter_id,what_to_check,how_to_check,added_by) VALUES (?,?,?,?)');
+                    mysqli_stmt_bind_param($stmt, 'isss', $parameterId, $item['what_to_check'], $item['how_to_check'], $actor);
+                    mysqli_stmt_execute($stmt);
+                    $itemId = (int)mysqli_insert_id($conn);
+                    mysqli_stmt_close($stmt);
+                }
+                $keepItems[$itemId] = true;
             }
-            foreach ($existingItems as $item) if (!isset($keepItems[(int)$item['id']])) { $stmt=mysqli_prepare($conn,'DELETE FROM daily_what_to_check_tbl WHERE id=? AND parameter_id=?'); mysqli_stmt_bind_param($stmt,'ii',$item['id'],$parameterId); mysqli_stmt_execute($stmt); mysqli_stmt_close($stmt); }
+            foreach ($existingItems as $item) if (!isset($keepItems[(int)$item['id']])) {
+                $stmt = mysqli_prepare($conn, 'DELETE FROM daily_what_to_check_tbl WHERE id=? AND parameter_id=?');
+                mysqli_stmt_bind_param($stmt, 'ii', $item['id'], $parameterId);
+                mysqli_stmt_execute($stmt);
+                mysqli_stmt_close($stmt);
+            }
         }
-        foreach ($existing as $parameter) if (!isset($keepParameters[(int)$parameter['id']])) { $stmt=mysqli_prepare($conn,'DELETE FROM daily_what_to_check_tbl WHERE parameter_id=?'); mysqli_stmt_bind_param($stmt,'i',$parameter['id']); mysqli_stmt_execute($stmt); mysqli_stmt_close($stmt); $stmt=mysqli_prepare($conn,'DELETE FROM daily_parameter_tbl WHERE id=? AND category_id=?'); mysqli_stmt_bind_param($stmt,'ii',$parameter['id'],$categoryId); mysqli_stmt_execute($stmt); mysqli_stmt_close($stmt); }
-        mysqli_commit($conn); return $categoryId;
-    } catch (Throwable $error) { mysqli_rollback($conn); throw $error; }
+        foreach ($existing as $parameter) if (!isset($keepParameters[(int)$parameter['id']])) {
+            $stmt = mysqli_prepare($conn, 'DELETE FROM daily_what_to_check_tbl WHERE parameter_id=?');
+            mysqli_stmt_bind_param($stmt, 'i', $parameter['id']);
+            mysqli_stmt_execute($stmt);
+            mysqli_stmt_close($stmt);
+            $stmt = mysqli_prepare($conn, 'DELETE FROM daily_parameter_tbl WHERE id=? AND category_id=?');
+            mysqli_stmt_bind_param($stmt, 'ii', $parameter['id'], $categoryId);
+            mysqli_stmt_execute($stmt);
+            mysqli_stmt_close($stmt);
+        }
+        mysqli_commit($conn);
+        return $categoryId;
+    } catch (Throwable $error) {
+        mysqli_rollback($conn);
+        throw $error;
+    }
 }
 
 function dailyCategorySetupCategory($categoryId)

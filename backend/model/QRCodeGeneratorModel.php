@@ -137,7 +137,10 @@ function getDailyInspectionQRRecordByLocation($code, $branch, $location)
     $stmt = $conn->prepare('SELECT qr_code AS code, branch, location, GROUP_CONCAT(category ORDER BY category SEPARATOR ", ") AS equipment_type FROM daily_inspection_category_tbl WHERE qr_code=? AND LOWER(TRIM(branch))=LOWER(TRIM(?)) AND location=? AND active=1 GROUP BY branch,location,qr_code LIMIT 2');
     if (!$stmt) return false;
     $stmt->bind_param('sss', $code, $branch, $location);
-    if (!$stmt->execute()) { $stmt->close(); return false; }
+    if (!$stmt->execute()) {
+        $stmt->close();
+        return false;
+    }
     $result = $stmt->get_result();
     $rows = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
     $stmt->close();

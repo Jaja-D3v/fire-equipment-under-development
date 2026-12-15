@@ -3,22 +3,27 @@
 require_once __DIR__ . '/../model/DropdownModel.php';
 
 
-function getAllDropdownBranches(){
+function getAllDropdownBranches()
+{
     return getAllBranchDropdown();
 }
 
-function getAllPlacementDropdownController(){
+function getAllPlacementDropdownController()
+{
     return getAllPlacementDropdown();
 }
 
-function getAllCapacityDropdownController(){
+function getAllCapacityDropdownController()
+{
     return getAllCapacityDropdown();
 }
 
-function getAllTypeDropdownController(){
+function getAllTypeDropdownController()
+{
     return getAllTypeDropdown();
 }
 
-function getAllClassDropdownController(){
+function getAllClassDropdownController()
+{
     return getAllClassDropdown();
 }

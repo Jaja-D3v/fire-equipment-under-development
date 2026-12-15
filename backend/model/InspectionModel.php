@@ -327,7 +327,6 @@ function addInspectionChecklist(
         }
 
         return true;
-
     } catch (Throwable $error) {
         $conn->rollback();
 
@@ -387,8 +386,10 @@ function saveInspectionItemCorrectionModel($inspectionId, $field, $checked)
 {
     global $conn;
 
-    if (!canCorrectInspectionItems() || $inspectionId <= 0 || !is_bool($checked)
-        || !isset(inspectionCorrectionFields()[$field])) {
+    if (
+        !canCorrectInspectionItems() || $inspectionId <= 0 || !is_bool($checked)
+        || !isset(inspectionCorrectionFields()[$field])
+    ) {
         return ['success' => false, 'message' => 'Invalid correction or unauthorized user.'];
     }
 
@@ -2047,7 +2048,8 @@ function inspectionApprovalValidationErrors($inspection)
 
     foreach (inspectionCorrectionFields() as $field => $label) {
         if (($inspection[$field] ?? null) === null
-            && in_array($field, inspectionNotApplicableChecklistFields(), true)) {
+            && in_array($field, inspectionNotApplicableChecklistFields(), true)
+        ) {
             continue;
         }
         if (!in_array($inspection[$field] ?? null, [0, 1, '0', '1'], true)) {

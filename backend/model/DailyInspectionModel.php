@@ -366,8 +366,10 @@ function dailyInspectionSaveCorrection($transactionId, $parameterId, $checklistI
     $actor = trim((string) $actor);
     $role = strtolower(trim((string) $role));
     $sessionBranch = trim((string) $sessionBranch);
-    if ($transactionId <= 0 || $parameterId <= 0 || $checklistId <= 0 || !is_bool($checked)
-        || $actor === '' || strlen($actor) > 50 || !in_array($role, array('admin', 'super admin'), true)) {
+    if (
+        $transactionId <= 0 || $parameterId <= 0 || $checklistId <= 0 || !is_bool($checked)
+        || $actor === '' || strlen($actor) > 50 || !in_array($role, array('admin', 'super admin'), true)
+    ) {
         throw new RuntimeException('Invalid Daily Inspection correction request.');
     }
 

@@ -1,4 +1,4 @@
-<?php 
+<?php
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/ChemicalSpillKitMaterialModel.php';
 
@@ -122,13 +122,12 @@ function getRejectedInspections($inspectedBy, $branch, $search = '', $dateFilter
         $equipmentType
     );
 
-    if ($search !== '') 
-    {
+    if ($search !== '') {
         $sql .= " AND (extinguisher_code LIKE ? OR location LIKE ? OR reject_reason LIKE ?)";
 
         $keyword = '%' . $search . '%';
         $types .= 'sss';
-        array_push( $params, $keyword, $keyword, $keyword );
+        array_push($params, $keyword, $keyword, $keyword);
     }
 
     switch ($dateFilter) {
@@ -152,15 +151,13 @@ function getRejectedInspections($inspectedBy, $branch, $search = '', $dateFilter
     $sql .= " ORDER BY date_inspected DESC, inspect_id DESC, equipment_type ASC";
     $stmt = $conn->prepare($sql);
 
-    if (!$stmt) 
-    {
+    if (!$stmt) {
         return false;
     }
 
     $stmt->bind_param($types, ...$params);
 
-    if (!$stmt->execute()) 
-    {
+    if (!$stmt->execute()) {
         $stmt->close();
         return false;
     }

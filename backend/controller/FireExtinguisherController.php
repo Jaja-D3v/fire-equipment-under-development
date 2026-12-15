@@ -257,7 +257,7 @@ function updateExtinguisher(
     $expiration_date,
     $provider
 
-    
+
 ) {
 
     $success = updateFireExtinguisherModel(
@@ -505,11 +505,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         if ($success) {
 
             $user_name = $_SESSION['EmployeeName'] ?? 'error while getting employee name';
-            createActivityLog( $user_name, "Delete Fire Extinguisher", "Deleted fire extinguisher $code" );
-            header( "Location: ../../list-extinguisher.php?success-delete=1" );
+            createActivityLog($user_name, "Delete Fire Extinguisher", "Deleted fire extinguisher $code");
+            header("Location: ../../list-extinguisher.php?success-delete=1");
             exit;
         }
-        header( "Location: ../../list-extinguisher.php?error=delete_failed" );
+        header("Location: ../../list-extinguisher.php?error=delete_failed");
         exit;
     }
 
@@ -566,7 +566,8 @@ function getTotalFireExtinguishers(
     );
 }
 
-function getAllDeletedFireExtinguishersController($limit, $offset){
+function getAllDeletedFireExtinguishersController($limit, $offset)
+{
     return getAllDeletedFireExtinguishers($limit, $offset);
 }
 

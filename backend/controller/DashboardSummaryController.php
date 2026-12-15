@@ -187,4 +187,3 @@ function getDashboardSummaryData(array $input, array $session, $now = null)
         'generated_at' => (new DateTimeImmutable('now', new DateTimeZone('Asia/Manila')))->format('M j, Y | g:i A')
     ];
 }
-

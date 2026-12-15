@@ -89,8 +89,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $code = is_string($_POST['code'] ?? null) ? trim($_POST['code']) : '';
     $requestedBranch = is_string($_POST['branch'] ?? null) ? trim($_POST['branch']) : '';
     $assignedBranch = trim((string) ($_SESSION['Branch'] ?? ''));
-    if (!in_array($role, ['admin', 'inspector', 'super admin'], true)
-        || ($role !== 'admin' && $role !== 'super admin' && ($assignedBranch === '' || strcasecmp($requestedBranch, $assignedBranch) !== 0))) {
+    if (
+        !in_array($role, ['admin', 'inspector', 'super admin'], true)
+        || ($role !== 'admin' && $role !== 'super admin' && ($assignedBranch === '' || strcasecmp($requestedBranch, $assignedBranch) !== 0))
+    ) {
         http_response_code(403);
         exit('You may only inspect kits in your assigned branch.');
     }
@@ -107,8 +109,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     $inspectedBy = trim((string) ($_SESSION['EmployeeName'] ?? ''));
     $result = insertChemicalInspectionController(
-        $code, $branch, $kit['location'], $inspectedBy, date('Y-m-d H:i:s'),
-        $_POST['materials'] ?? [], (int) $kit['chemical_spill_kit_id'], $inspectedBy
+        $code,
+        $branch,
+        $kit['location'],
+        $inspectedBy,
+        date('Y-m-d H:i:s'),
+        $_POST['materials'] ?? [],
+        (int) $kit['chemical_spill_kit_id'],
+        $inspectedBy
     );
     if ($result !== false) {
         createActivityLog($inspectedBy, 'Inspect Chemical Spill Kit', 'Inspect Chemical Spill Kit ' . $code);

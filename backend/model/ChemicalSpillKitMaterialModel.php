@@ -78,7 +78,9 @@ function mergeChemicalSpillKitMaterials(array $configured, array $existing)
     $materials = [];
     foreach ($configured as $key => $definition) {
         $materials[$key] = array_merge($definition, [
-            'current_stock' => null, 'status' => null, 'remarks' => null
+            'current_stock' => null,
+            'status' => null,
+            'remarks' => null
         ], $existing[$key] ?? []);
     }
     foreach ($existing as $key => $material) {
@@ -105,9 +107,11 @@ function validateChemicalSpillKitMaterials($submitted, array $configured, array 
             return false;
         }
         $key = chemicalSpillKitMaterialKey($row['material_name']);
-        if (!isset($definitions[$key]) || isset($materials[$key])
+        if (
+            !isset($definitions[$key]) || isset($materials[$key])
             || !chemicalSpillKitQuantityIsValid($row['current_stock'] ?? null)
-            || !is_string($row['remarks'] ?? '') || strlen($row['remarks'] ?? '') > 65535) {
+            || !is_string($row['remarks'] ?? '') || strlen($row['remarks'] ?? '') > 65535
+        ) {
             return false;
         }
         $stock = (int) trim((string) $row['current_stock']);
@@ -131,16 +135,20 @@ function validateChemicalSpillKitMaterials($submitted, array $configured, array 
 function saveChemicalSpillKitCurrentMaterials($kitId, array $materials, array $existing)
 {
     global $conn;
-    $update = mysqli_prepare($conn,
+    $update = mysqli_prepare(
+        $conn,
         'UPDATE chemical_spill_kit_current_inventory_materials_tbl
          SET current_stock = ?, status = ?, remarks = ?
-         WHERE chemical_spill_kit_id = ? AND material_name = ?');
+         WHERE chemical_spill_kit_id = ? AND material_name = ?'
+    );
     $insert = null;
     try {
-        $insert = mysqli_prepare($conn,
+        $insert = mysqli_prepare(
+            $conn,
             'INSERT INTO chemical_spill_kit_current_inventory_materials_tbl
              (chemical_spill_kit_id, material_name, current_stock, status, remarks)
-             VALUES (?, ?, ?, ?, ?)');
+             VALUES (?, ?, ?, ?, ?)'
+        );
         foreach ($materials as $key => $material) {
             $stock = $material['current_stock'];
             $status = $material['status'];
