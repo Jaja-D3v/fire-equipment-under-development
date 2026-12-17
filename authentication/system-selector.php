@@ -30,7 +30,7 @@ require_once __DIR__ . '/../backend/authentication/only-admin.php';
 
                 <div>
                     <div class="brand-name">
-                       SAFE<span style="color: #297aef;">HUB</span> 
+                       KP SAFE<span style="color: #297aef;">HUB</span> 
                     </div>
                     <div class="brand-subtitle">
                         Centralized Safety Management System

@@ -22,7 +22,7 @@ if (isset($_SESSION['id'])) {
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SAFEHUB | Centralized Safety Management System</title>
+  <title>KP SAFEHUB | Centralized Safety Management System</title>
 
   <link rel="icon" type="image/x-icon" href="../assets/img/IMS.ico">
   <!-- Bootstrap -->
@@ -103,7 +103,7 @@ if (isset($_SESSION['id'])) {
       <div class=" d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-0 gap-sm-2 ">
         <div class="brand-logo">
           <i class="bi bi-shield-fill-check"> </i>
-          SAFE<span style="color: #297aef;">HUB</span>
+          KP SAFE<span style="color: #297aef;">HUB</span>
         </div>
         <div class="brand-subtitle">
           Centralized Safety Management System
@@ -204,7 +204,7 @@ if (isset($_SESSION['id'])) {
             </div>
 
             <div class="login-title">
-              SAFE<span style="color: #297aef;">HUB</span>
+             KP SAFE<span style="color: #297aef;">HUB</span>
             </div>
 
             <div class="login-subtitle">

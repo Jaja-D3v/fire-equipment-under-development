@@ -1,16 +1,107 @@
+<style>
+  /* SAFETRACK lockup, scoped to the shared sidebar partial. */
+  #sidebar .safetrack-brand {
+    align-items: center;
+    color: #ffffff;
+  }
+
+  #sidebar .safetrack-brand-full {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+  }
+
+  #sidebar .safetrack-icon-tile {
+    display: inline-flex;
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+    align-items: center;
+    justify-content: center;
+    color: #76b6ff;
+    background: linear-gradient(145deg, rgba(56, 132, 231, .24), rgba(14, 65, 121, .72));
+    border: 1px solid rgba(134, 190, 255, .3);
+    border-radius: 12px;
+    box-shadow: inset 3px 0 0 rgba(255, 255, 255, .86), inset 0 1px 0 rgba(255, 255, 255, .1), 0 6px 14px rgba(0, 12, 31, .2);
+  }
+
+  #sidebar .safetrack-icon-tile i {
+    font-size: 23px;
+    line-height: 1;
+  }
+
+  #sidebar .safetrack-brand-copy {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 4px;
+    line-height: 1;
+  }
+
+  #sidebar .safetrack-brand-name {
+    color: #f1f9ff;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 20px;
+    font-style: italic;
+    font-weight: 900;
+    letter-spacing: -.55px;
+    text-shadow: 0 2px 5px rgba(0, 0, 0, .2);
+  }
+
+  #sidebar .safetrack-brand-name .safetrack-accent {
+    color: #79b8ff;
+  }
+
+  #sidebar .safetrack-brand-subtitle {
+    color: rgba(255, 255, 255, .68);
+    font-size: 8.5px;
+    font-weight: 700;
+    letter-spacing: .115em;
+    text-transform: uppercase;
+  }
+
+  #sidebar .safetrack-brand-narrow {
+    display: none;
+  }
+
+  @media (min-width: 992px) {
+
+    #sidebar.sidebar-narrow .safetrack-brand-full,
+    #sidebar.sidebar-narrow-unfoldable:not(:hover) .safetrack-brand-full {
+      display: none;
+    }
+
+    #sidebar.sidebar-narrow .safetrack-brand-narrow,
+    #sidebar.sidebar-narrow-unfoldable:not(:hover) .safetrack-brand-narrow {
+      display: inline-flex;
+    }
+
+    #sidebar.sidebar-narrow .safetrack-icon-tile,
+    #sidebar.sidebar-narrow-unfoldable:not(:hover) .safetrack-icon-tile {
+      flex-basis: 38px;
+      width: 38px;
+      height: 38px;
+    }
+  }
+</style>
+
 <div class="sidebar sidebar-dark sidebar-fixed border-end" id="sidebar">
   <div class="sidebar-header border-bottom">
 
-    <div class="sidebar-brand d-flex align-items-center justify-content-center gap-2">
-      <img src="assets/img/KPFEMS.png"
-        alt="Equipment Management System"
-        class="img-fluid"
-        style="
-         max-height: 70px;
-         width: auto;
-         filter: drop-shadow(0 0 3px rgba(255,255,255,0.9))
-                 drop-shadow(0 0 7px rgba(255,255,255,0.5));
-          ">
+    <div class="sidebar-brand safetrack-brand d-flex">
+      <div class="safetrack-brand-full sidebar-brand-full">
+        <span class="safetrack-icon-tile" aria-hidden="true">
+          <i class="fa-solid fa-shield-halved"></i>
+        </span>
+        <div class="safetrack-brand-copy">
+          <span class="safetrack-brand-name"><span class="safetrack-accent">SAFE</span>TRACK</span>
+          <span class="safetrack-brand-subtitle">Equipment Management System</span>
+        </div>
+      </div>
+      <span class="safetrack-icon-tile safetrack-brand-narrow sidebar-brand-narrow" aria-label="SAFETRACK">
+        <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+      </span>
     </div>
 
     <button class="btn-close d-lg-none" type="button" data-coreui-theme="dark" aria-label="Close" onclick="coreui.Sidebar.getInstance(document.querySelector('#sidebar')).toggle()"></button>
