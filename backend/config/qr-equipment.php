@@ -41,6 +41,19 @@ function getQREquipmentRegistry()
             'pdf_title' => 'Daily Inspection Parameter QR Codes',
             'pdf_filename' => 'daily-inspection-parameter-qr.pdf',
         ],
+        // This is a dynamic source, not a dropdown option. The controller turns
+        // its active database categories into direct Equipment dropdown options.
+        'monthly_inventory' => [
+            'label' => 'Monthly Inventory',
+            'dynamic_category_source' => true,
+            'categories_function' => 'getMonthlyInventoryQRCategories',
+            'code_label' => 'Equipment Code',
+            'type_heading' => 'Equipment',
+            'icon' => 'bi-clipboard2-check',
+            'list_function' => 'getMonthlyInventoryQRRows',
+            'branches_function' => 'getMonthlyInventoryQRBranches',
+            'lookup_function' => 'getMonthlyInventoryQRRecord',
+        ],
     ];
 }
 

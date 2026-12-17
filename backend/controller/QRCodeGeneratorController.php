@@ -102,26 +102,34 @@ function getQRMonthlyCategoryId($equipment)
     return (int)$matches[1];
 }
 
+// Dynamic sources are configuration templates, not selectable equipment options.
+function getQRStaticEquipmentRegistry()
+{
+    $registry = getQREquipmentRegistry();
+    foreach ($registry as $equipmentId => $definition) {
+        if (!empty($definition['dynamic_category_source'])) unset($registry[$equipmentId]);
+    }
+    return $registry;
+}
+
 // Add each active Monthly Inventory category as a direct Equipment dropdown option.
 function getQRMonthlyCategoryDefinitions($branch = '')
 {
     $definitions = array();
-    $categories = getMonthlyInventoryQRCategories($branch);
+    $source = getQREquipmentDefinition('monthly_inventory');
+    if ($source === false || empty($source['dynamic_category_source'])) return $definitions;
+    $categoriesFunction = $source['categories_function'];
+    $categories = $categoriesFunction($branch);
     if (!$categories) return $definitions;
     while ($category = $categories->fetch_assoc()) {
         $categoryId = (int)$category['id'];
-        $definitions[getQRMonthlyCategoryEquipmentId($categoryId)] = array(
-            'label' => $category['category'],
-            'code_label' => 'Equipment Code',
-            'type_heading' => 'Equipment',
-            'icon' => 'bi-clipboard2-check',
-            'list_function' => 'getMonthlyInventoryQRRows',
-            'branches_function' => 'getMonthlyInventoryQRBranches',
-            'lookup_function' => 'getMonthlyInventoryQRRecord',
-            'pdf_title' => $category['category'] . ' QR Codes',
-            'pdf_filename' => 'monthly-inventory-category-' . $categoryId . '-qr.pdf',
-            'monthly_category_id' => $categoryId,
-        );
+        $definition = $source;
+        unset($definition['dynamic_category_source'], $definition['categories_function']);
+        $definition['label'] = $category['category'];
+        $definition['pdf_title'] = $category['category'] . ' QR Codes';
+        $definition['pdf_filename'] = 'monthly-inventory-category-' . $categoryId . '-qr.pdf';
+        $definition['monthly_category_id'] = $categoryId;
+        $definitions[getQRMonthlyCategoryEquipmentId($categoryId)] = $definition;
     }
     return $definitions;
 }
@@ -129,7 +137,7 @@ function getQRMonthlyCategoryDefinitions($branch = '')
 function getQRResolvedEquipmentDefinition($equipment)
 {
     $definition = getQREquipmentDefinition($equipment);
-    if ($definition !== false) return $definition;
+    if ($definition !== false && empty($definition['dynamic_category_source'])) return $definition;
     $categoryId = getQRMonthlyCategoryId($equipment);
     if (!$categoryId) return false;
     $category = getMonthlyInventoryQRCategory($categoryId);
@@ -143,7 +151,7 @@ function getQRPageData()
     $role = strtolower(trim($_SESSION['Role'] ?? ''));
     $sessionBranch = trim($_SESSION['Branch'] ?? '');
     $categoryScope = $role === 'super admin' ? '' : $sessionBranch;
-    $registry = array_merge(getQREquipmentRegistry(), getQRMonthlyCategoryDefinitions($categoryScope));
+    $registry = array_merge(getQRStaticEquipmentRegistry(), getQRMonthlyCategoryDefinitions($categoryScope));
     $defaultEquipment = getDefaultQREquipmentId();
     $requestedEquipment = $_GET['equipment'] ?? $defaultEquipment;
     $equipment = is_string($requestedEquipment) ? trim($requestedEquipment) : '';
