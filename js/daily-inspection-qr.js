@@ -20,6 +20,24 @@
     el.textContent = message;
     el.classList.remove("d-none");
   };
+  const duplicateSubmissionMessage =
+    "This Daily Inspection has already been submitted today.";
+  function scrollToDuplicateSubmissionMessage() {
+    const error = document.getElementById("dailyInspectionError");
+    const scrollContainer = error?.closest(".daily-inspection-body");
+    if (!scrollContainer) return;
+
+    requestAnimationFrame(() => {
+      const messageTop =
+        scrollContainer.scrollTop +
+        error.getBoundingClientRect().top -
+        scrollContainer.getBoundingClientRect().top;
+      scrollContainer.scrollTo({
+        top: Math.max(0, messageTop - 12),
+        behavior: "smooth",
+      });
+    });
+  }
   const request = async (params) => {
     const r = await fetch(`${endpoint}?${new URLSearchParams(params)}`);
     const p = await r.json();
@@ -362,6 +380,8 @@
       showDailyInspectionSuccess();
     } catch (error) {
       alertBox(error.message);
+      if (error.message === duplicateSubmissionMessage)
+        scrollToDuplicateSubmissionMessage();
     } finally {
       submitting = false;
       button.disabled = false;

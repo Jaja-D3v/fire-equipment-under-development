@@ -137,7 +137,7 @@
       </a>
     </li>
 
-    <?php if (in_array(strtolower(trim($_SESSION['Role'] ?? '')), ['inspector', 'super admin'], true)): ?>
+    <?php if (in_array(strtolower(trim($_SESSION['Role'] ?? '')), ['inspector', 'super admin', 'admin'], true)): ?>
 
       <?php
       $rejectedInspectorName = trim($_SESSION['EmployeeName'] ?? '');
