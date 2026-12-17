@@ -564,6 +564,45 @@ include_once 'notification/inspect_fe_success.php';
                 }
             );
 
+            // Daily Inspection uses a separate modal, so restore the hardware
+            // scanner input after every supported Bootstrap dismissal path.
+            const dailyInspectionModalElement = document.getElementById(
+                "dailyInspectionChecklistModal"
+            );
+            if (dailyInspectionModalElement) {
+                dailyInspectionModalElement.addEventListener(
+                    "hidden.bs.modal",
+                    function() {
+                        clearTimeout(qrTypingTimer);
+                        qrTypingTimer = null;
+                        qrInput.value = "";
+                        scanResult.innerHTML = "";
+
+                        // Run after Bootstrap has completed its dismissal
+                        // focus handling for the button that closed the modal.
+                        setTimeout(function() {
+                            if (
+                                qrInput.disabled ||
+                                !qrInput.isConnected ||
+                                qrInput.getClientRects().length === 0
+                            ) {
+                                return;
+                            }
+
+                            if (document.activeElement !== qrInput) {
+                                // Use the compatible focus signature for the
+                                // Honeywell scanner's embedded browser.
+                                qrInput.focus();
+                            }
+
+                            if (document.activeElement === qrInput) {
+                                qrInput.setSelectionRange(0, 0);
+                            }
+                        }, 0);
+                    }
+                );
+            }
+
         });
 
         // this is for logic for condition status

@@ -5,7 +5,7 @@
         class="header-toggler ims-sidebar-toggle"
         type="button"
         aria-label="Toggle navigation"
-        onclick="coreui.Sidebar.getInstance(document.querySelector('#sidebar')).toggle()">
+        onclick="coreui.Sidebar.getOrCreateInstance(document.querySelector('#sidebar')).toggle()">
         <svg class="icon icon-lg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-hidden="true">
           <path fill="currentColor" d="M80 96h352v32H80zm0 144h352v32H80zm0 144h352v32H80z" />
         </svg>

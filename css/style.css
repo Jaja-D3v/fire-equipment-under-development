@@ -17604,6 +17604,29 @@ body {
   }
 }
 
+/* Keep the existing mobile toggle above CoreUI's sidebar backdrop (1034). */
+@media (max-width: 991.98px) {
+  .ims-topbar {
+    z-index: 1036;
+  }
+
+  .ims-sidebar-toggle {
+    position: relative;
+    z-index: 1;
+    pointer-events: auto;
+  }
+}
+
+/* Keep the button, rather than its decorative SVG, as the pointer target. */
+.ims-sidebar-toggle {
+  flex: 0 0 42px;
+  touch-action: manipulation;
+}
+
+.ims-sidebar-toggle > svg {
+  pointer-events: none;
+}
+
 /* Fire extinguisher inventory page */
 .ims-inventory-page .ims-inventory-hero {
   border-color: #e5eaf1 !important;
