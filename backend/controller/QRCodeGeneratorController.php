@@ -91,16 +91,64 @@ function getAllBranches()
     return getBranches();
 }
 
+function getQRMonthlyCategoryEquipmentId($categoryId)
+{
+    return 'monthly_inventory_category_' . (int)$categoryId;
+}
+
+function getQRMonthlyCategoryId($equipment)
+{
+    if (!is_string($equipment) || !preg_match('/^monthly_inventory_category_([1-9][0-9]*)$/', $equipment, $matches)) return 0;
+    return (int)$matches[1];
+}
+
+// Add each active Monthly Inventory category as a direct Equipment dropdown option.
+function getQRMonthlyCategoryDefinitions($branch = '')
+{
+    $definitions = array();
+    $categories = getMonthlyInventoryQRCategories($branch);
+    if (!$categories) return $definitions;
+    while ($category = $categories->fetch_assoc()) {
+        $categoryId = (int)$category['id'];
+        $definitions[getQRMonthlyCategoryEquipmentId($categoryId)] = array(
+            'label' => $category['category'],
+            'code_label' => 'Equipment Code',
+            'type_heading' => 'Equipment',
+            'icon' => 'bi-clipboard2-check',
+            'list_function' => 'getMonthlyInventoryQRRows',
+            'branches_function' => 'getMonthlyInventoryQRBranches',
+            'lookup_function' => 'getMonthlyInventoryQRRecord',
+            'pdf_title' => $category['category'] . ' QR Codes',
+            'pdf_filename' => 'monthly-inventory-category-' . $categoryId . '-qr.pdf',
+            'monthly_category_id' => $categoryId,
+        );
+    }
+    return $definitions;
+}
+
+function getQRResolvedEquipmentDefinition($equipment)
+{
+    $definition = getQREquipmentDefinition($equipment);
+    if ($definition !== false) return $definition;
+    $categoryId = getQRMonthlyCategoryId($equipment);
+    if (!$categoryId) return false;
+    $category = getMonthlyInventoryQRCategory($categoryId);
+    if (!$category) return false;
+    $definitions = getQRMonthlyCategoryDefinitions($category['branch']);
+    return $definitions[$equipment] ?? false;
+}
+
 function getQRPageData()
 {
-    $registry = getQREquipmentRegistry();
+    $role = strtolower(trim($_SESSION['Role'] ?? ''));
+    $sessionBranch = trim($_SESSION['Branch'] ?? '');
+    $categoryScope = $role === 'super admin' ? '' : $sessionBranch;
+    $registry = array_merge(getQREquipmentRegistry(), getQRMonthlyCategoryDefinitions($categoryScope));
     $defaultEquipment = getDefaultQREquipmentId();
     $requestedEquipment = $_GET['equipment'] ?? $defaultEquipment;
     $equipment = is_string($requestedEquipment) ? trim($requestedEquipment) : '';
     if (!isset($registry[$equipment])) $equipment = $defaultEquipment;
     $definition = $registry[$equipment];
-    $role = strtolower(trim($_SESSION['Role'] ?? ''));
-    $sessionBranch = trim($_SESSION['Branch'] ?? '');
     $branchFunction = $definition['branches_function'];
     $branchResult = $branchFunction();
     $available = [];
@@ -120,7 +168,10 @@ function getQRPageData()
     $result = false;
     if ($requested !== 'none') {
         $listFunction = $definition['list_function'];
-        $queryResult = $listFunction($requested);
+        $monthlyCategoryId = (int)($definition['monthly_category_id'] ?? 0);
+        $queryResult = $monthlyCategoryId > 0
+            ? $listFunction($monthlyCategoryId, $requested)
+            : $listFunction($requested);
         if ($queryResult) {
             $result = [];
             while ($row = $queryResult->fetch_assoc()) {
@@ -132,13 +183,13 @@ function getQRPageData()
             }
         }
     }
-    return [$equipment, $definition, $requested, $available, $result];
+    return [$equipment, $definition, $requested, $available, $result, $registry];
 }
 
 function isQRBranchAllowed($equipment, $branch, $pageBranch)
 {
     if (!in_array(strtolower(trim($_SESSION['Role'] ?? '')), ['admin', 'super admin'], true)) return false;
-    $definition = getQREquipmentDefinition($equipment);
+    $definition = getQRResolvedEquipmentDefinition($equipment);
     if ($definition === false) return false;
     $branch = trim((string)$branch);
     $pageBranch = trim((string)$pageBranch);
@@ -153,22 +204,25 @@ function isQRBranchAllowed($equipment, $branch, $pageBranch)
     return false;
 }
 
-function getQRRecordByCodeAndBranch($equipment, $code, $branch)
+function getQRRecordByCodeAndBranch($equipment, $code, $branch, $itemId = 0)
 {
-    $definition = getQREquipmentDefinition($equipment);
+    $definition = getQRResolvedEquipmentDefinition($equipment);
     if ($definition === false) return false;
     $lookupFunction = $definition['lookup_function'];
-    $record = $lookupFunction($code, $branch);
+    $monthlyCategoryId = (int)($definition['monthly_category_id'] ?? 0);
+    $record = $monthlyCategoryId > 0
+        ? $lookupFunction($monthlyCategoryId, $code, $branch, $itemId)
+        : $lookupFunction($code, $branch);
     if (is_array($record) && empty($record['ambiguous'])) {
         $record['equipment_type'] = (string)($record['equipment_type'] ?? $definition['label']);
     }
     return $record;
 }
 
-function getQRRecordBySelection($equipment, $code, $branch, $location = '')
+function getQRRecordBySelection($equipment, $code, $branch, $location = '', $itemId = 0)
 {
     if ($equipment === 'daily_inspection_parameter' && trim($location) !== '') {
         return getDailyInspectionQRRecordByLocation($code, $branch, $location);
     }
-    return getQRRecordByCodeAndBranch($equipment, $code, $branch);
+    return getQRRecordByCodeAndBranch($equipment, $code, $branch, $itemId);
 }

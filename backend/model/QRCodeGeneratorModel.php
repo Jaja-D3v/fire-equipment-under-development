@@ -148,6 +148,85 @@ function getDailyInspectionQRRecordByLocation($code, $branch, $location)
     return $rows[0] ?? false;
 }
 
+// Monthly QR options come from the active Monthly Inventory categories, not
+// from the Monthly Inspection checksheet configuration.
+function getMonthlyInventoryQRCategories($branch = '')
+{
+    global $conn;
+    $sql = 'SELECT id, category, branch FROM monthly_inventory_category_tbl WHERE is_archived = 0';
+    if ($branch !== '') $sql .= ' AND LOWER(TRIM(branch)) = LOWER(TRIM(?))';
+    $sql .= ' ORDER BY category, branch, id';
+    $stmt = $conn->prepare($sql);
+    if (!$stmt) return false;
+    if ($branch !== '') $stmt->bind_param('s', $branch);
+    $stmt->execute();
+    return $stmt->get_result();
+}
+
+function getMonthlyInventoryQRCategory($categoryId)
+{
+    global $conn;
+    $stmt = $conn->prepare('SELECT id, category, branch FROM monthly_inventory_category_tbl WHERE id = ? AND is_archived = 0 LIMIT 1');
+    if (!$stmt) return false;
+    $stmt->bind_param('i', $categoryId);
+    $stmt->execute();
+    $category = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+    return $category ?: false;
+}
+
+function getMonthlyInventoryQRBranches()
+{
+    global $conn;
+    return $conn->query("SELECT DISTINCT branch FROM monthly_inventory_category_tbl WHERE is_archived = 0 AND branch IS NOT NULL AND TRIM(branch) <> '' ORDER BY branch");
+}
+
+function getMonthlyInventoryQRRows($categoryId, $branch = 'all')
+{
+    global $conn;
+    $categoryId = (int)$categoryId;
+    if ($categoryId <= 0) return false;
+    $sql = "SELECT mi.id AS item_id, mi.code, mi.code AS display_code,
+                   mi.code AS qr_payload,
+                   mc.branch, mi.location,
+                   COALESCE(NULLIF(TRIM(mi.type), ''), mc.category) AS equipment_type
+            FROM monthly_inventory_tbl mi
+            INNER JOIN monthly_inventory_category_tbl mc ON mc.id = mi.category_id
+            WHERE mi.category_id = ? AND mc.is_archived = 0";
+    if ($branch !== 'all') $sql .= ' AND LOWER(TRIM(mc.branch)) = LOWER(TRIM(?))';
+    $sql .= ' ORDER BY mi.code, mi.location, mi.id';
+    $stmt = $conn->prepare($sql);
+    if (!$stmt) return false;
+    if ($branch !== 'all') $stmt->bind_param('is', $categoryId, $branch);
+    else $stmt->bind_param('i', $categoryId);
+    $stmt->execute();
+    return $stmt->get_result();
+}
+
+function getMonthlyInventoryQRRecord($categoryId, $code, $branch, $itemId = 0)
+{
+    global $conn;
+    $categoryId = (int)$categoryId;
+    $itemId = (int)$itemId;
+    if ($categoryId <= 0 || $itemId <= 0) return false;
+    $sql = "SELECT mi.id AS item_id, mi.code, mi.code AS display_code,
+                   mi.code AS qr_payload,
+                   mc.branch, mi.location,
+                   COALESCE(NULLIF(TRIM(mi.type), ''), mc.category) AS equipment_type
+            FROM monthly_inventory_tbl mi
+            INNER JOIN monthly_inventory_category_tbl mc ON mc.id = mi.category_id
+            WHERE mi.id = ? AND mi.category_id = ? AND mi.code = ?
+              AND LOWER(TRIM(mc.branch)) = LOWER(TRIM(?))
+              AND mc.is_archived = 0 LIMIT 1";
+    $stmt = $conn->prepare($sql);
+    if (!$stmt) return false;
+    $stmt->bind_param('iiss', $itemId, $categoryId, $code, $branch);
+    $stmt->execute();
+    $record = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+    return $record ?: false;
+}
+
 function getUniqueQRRecord($sql, $code, $branch)
 {
     global $conn;

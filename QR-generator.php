@@ -3,8 +3,7 @@ require_once 'backend/authentication/only-admin.php';
 include 'backend/controller/QRCodeGeneratorController.php';
 
 
-[$equipment, $equipmentDefinition, $selectedBranch, $equipmentBranches, $records] = getQRPageData();
-$equipmentRegistry = getQREquipmentRegistry();
+[$equipment, $equipmentDefinition, $selectedBranch, $equipmentBranches, $records, $equipmentRegistry] = getQRPageData();
 ?>
 
 <!DOCTYPE html>
@@ -149,7 +148,7 @@ echo str_replace('</head>', '<link rel="stylesheet" href="css/qr-generator.css?v
 
                       <!-- CHECKBOX -->
                       <td class="ps-3">
-                        <input class="form-check-input equipment-checkbox" type="checkbox" value="<?= htmlspecialchars($row['code']) ?>" data-branch="<?= htmlspecialchars($row['branch']) ?>" data-location="<?= htmlspecialchars($row['location']) ?>" onchange="updateSelection()">
+                        <input class="form-check-input equipment-checkbox" type="checkbox" value="<?= htmlspecialchars($row['code']) ?>" data-branch="<?= htmlspecialchars($row['branch']) ?>" data-location="<?= htmlspecialchars($row['location']) ?>"<?= getQRMonthlyCategoryId($equipment) > 0 ? ' data-item-id="' . htmlspecialchars((string)($row['item_id'] ?? '')) . '" data-qr-payload="' . htmlspecialchars((string)($row['qr_payload'] ?? '')) . '" data-display-code="' . htmlspecialchars((string)($row['display_code'] ?? '')) . '"' : '' ?> onchange="updateSelection()">
                       </td>
 
                       <!-- CODE -->

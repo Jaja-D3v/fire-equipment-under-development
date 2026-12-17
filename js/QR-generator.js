@@ -894,7 +894,15 @@ function printSelected() {
             '.equipment-checkbox:checked'
         )
 
-    ].map(cb => ({ code: cb.value, branch: cb.dataset.branch || '', location: cb.dataset.location || '' }));
+    ].map(cb => ({
+        code: cb.value,
+        branch: cb.dataset.branch || '',
+        location: cb.dataset.location || '',
+        // Monthly-only values are verified against the database before printing.
+        item_id: cb.dataset.itemId || '',
+        qr_payload: cb.dataset.qrPayload || '',
+        display_code: cb.dataset.displayCode || ''
+    }));
 
 
     if (!selected.length) {

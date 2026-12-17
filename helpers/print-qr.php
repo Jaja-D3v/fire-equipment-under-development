@@ -9,7 +9,7 @@ $printedCodes = [];
 $printedBranches = [];
 
 $equipment = trim((string)($_GET['equipment'] ?? ''));
-$equipmentDefinition = getQREquipmentDefinition($equipment);
+$equipmentDefinition = getQRResolvedEquipmentDefinition($equipment);
 if ($equipmentDefinition === false) {
     http_response_code(400);
     exit('Invalid QR equipment type.');
@@ -22,7 +22,8 @@ if (is_array($rawItems)) {
         $code = trim((string)($item['code'] ?? ''));
         $itemBranch = trim((string)($item['branch'] ?? ''));
         $itemLocation = trim((string)($item['location'] ?? ''));
-        if ($code !== '') $items[] = array('code' => $code, 'branch' => $itemBranch, 'location' => $itemLocation);
+        $itemId = (int)($item['item_id'] ?? 0);
+        if ($code !== '') $items[] = array('code' => $code, 'branch' => $itemBranch, 'location' => $itemLocation, 'item_id' => $itemId);
     }
 } elseif (isset($_GET['codes']) && trim((string)$_GET['codes']) !== '') {
     // Backward compatibility for existing links that use the old comma-separated value.
@@ -75,13 +76,20 @@ foreach ($items as $item) {
         continue;
     }
 
-    $details = getQRRecordBySelection($equipment, $code, $recordBranch, $item['location']);
+    $details = getQRRecordBySelection($equipment, $code, $recordBranch, $item['location'], $item['item_id'] ?? 0);
 
     if (!$details || !empty($details['ambiguous'])) {
         continue;
     }
 
     $printedCodes[] = $details['code'];
+
+    // Existing modules still use their original code when Monthly values are absent.
+    $qrPayload = trim((string)($details['qr_payload'] ?? ''));
+    if ($qrPayload === '') $qrPayload = $code;
+    $displayCode = trim((string)($details['display_code'] ?? ''));
+    if ($displayCode === '') $displayCode = trim((string)($details['code'] ?? ''));
+    if ($displayCode === '') $displayCode = $code;
 
     if (!empty($details['branch'])) {
         $printedBranches[] = trim($details['branch']);
@@ -96,7 +104,7 @@ foreach ($items as $item) {
 
     // QR code - left side
     $pdf->write2DBarcode(
-        $code,
+        $qrPayload,
         'QRCODE',
         3,
         8,
@@ -130,7 +138,7 @@ foreach ($items as $item) {
     // Extinguisher code and caption
     $pdf->SetXY(6, 28.5);
     $pdf->SetFont('helvetica', 'B', $DatafontSize);
-    $pdf->Cell($width, 3, $details['code'], 0, 1, 'L');
+    $pdf->Cell($width, 3, $displayCode, 0, 1, 'L');
 
     $pdf->SetXY(3, 6.5);
     $pdf->SetFont('helvetica', 'B', $LabelfontSize);
