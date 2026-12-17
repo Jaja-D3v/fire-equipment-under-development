@@ -165,19 +165,31 @@ try {
     }
     if ($action === 'save_parameter') {
         $id = (int)($_POST['id'] ?? 0);
+        if ($id < 0) dailyParameterJson(422, array('success' => false, 'message' => 'Invalid parameter ID.'));
         $code = dailyParameterValue('code');
         $parameter = dailyParameterValue('parameter');
         $category = dailyParameterValue('category');
         $branch = dailyParameterValue('branch');
         $location = dailyParameterValue('location');
-        if ($code === '' || strlen($code) > 55 || $parameter === '' || $category === '' || $branch === '' || strlen($parameter) > 150 || strlen($category) > 100 || strlen($branch) > 100 || strlen($location) > 255) dailyParameterJson(422, array('success' => false, 'message' => 'Enter a valid parameter code, parameter, category, branch, and location values.'));
+        $ownership = null;
+        if ($id > 0) {
+            $ownership = dailyParameterMaintenanceParameterOwnership($id);
+            if (!$ownership) dailyParameterJson(404, array('success' => false, 'message' => 'The selected parameter is unavailable.'));
+            if (!dailyParameterAuthorizedBranch($ownership['branch'])) dailyParameterJson(403, array('success' => false, 'message' => 'You are not allowed to edit this parameter.'));
+
+            // Parameter ownership comes from its stored category relationship,
+            // never from client-submitted category or branch values.
+            $category = $ownership['category'];
+            $branch = $ownership['branch'];
+        }
+        if ($code === '' || strlen($code) > 55 || $parameter === '' || ($id === 0 && ($category === '' || $branch === '')) || strlen($parameter) > 150 || strlen($category) > 100 || strlen($branch) > 100 || strlen($location) > 255) dailyParameterJson(422, array('success' => false, 'message' => 'Enter a valid parameter code, parameter, category, branch, and location values.'));
         if (!dailyParameterMaintenanceAcquireCodeLock($code)) dailyParameterJson(503, array('success' => false, 'message' => 'This parameter code is being saved. Try again.'));
         if (dailyParameterMaintenanceCodeExists($code, $id)) {
             dailyParameterMaintenanceReleaseCodeLock($code);
             dailyParameterJson(422, array('success' => false, 'message' => 'This parameter code is already assigned. Enter a different code.'));
         }
         try {
-            $savedId = dailyParameterMaintenanceSaveParameter($id, $code, $parameter, $category, $branch, $location, $actor);
+            $savedId = dailyParameterMaintenanceSaveParameter($id, $code, $parameter, $category, $branch, $location, $actor, $ownership);
         } catch (mysqli_sql_exception $e) {
             dailyParameterMaintenanceReleaseCodeLock($code);
             throw $e;

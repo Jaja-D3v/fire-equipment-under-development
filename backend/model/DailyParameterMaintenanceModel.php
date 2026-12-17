@@ -60,6 +60,19 @@ function dailyParameterMaintenanceParameter($parameterId)
     return $rows ? $rows[0] : false;
 }
 
+function dailyParameterMaintenanceParameterOwnership($parameterId)
+{
+    $rows = dailyParameterMaintenanceRows(
+        'SELECT p.id,p.category_id,c.category,c.branch
+         FROM daily_parameter_tbl p
+         INNER JOIN daily_inspection_category_tbl c ON c.category_id=p.category_id
+         WHERE p.id=? LIMIT 1',
+        'i',
+        array($parameterId)
+    );
+    return $rows ? $rows[0] : false;
+}
+
 function dailyParameterMaintenanceCodeExists($code, $excludeId = 0)
 {
     $rows = dailyParameterMaintenanceRows('SELECT id FROM daily_parameter_tbl WHERE LOWER(TRIM(code)) = LOWER(?) AND id <> ? LIMIT 1', 'si', array(trim($code), $excludeId));
@@ -94,13 +107,19 @@ function dailyParameterMaintenanceReleaseCodeLock($code)
     dailyParameterMaintenanceRows('SELECT RELEASE_LOCK(?) AS released', 's', array(dailyParameterMaintenanceCodeLockName($code)));
 }
 
-function dailyParameterMaintenanceSaveParameter($id, $code, $parameter, $category, $branch, $location, $actor)
+function dailyParameterMaintenanceSaveParameter($id, $code, $parameter, $category, $branch, $location, $actor, $ownership = null)
 {
     global $conn;
     if ($id > 0) {
-        $sql = 'UPDATE daily_parameter_tbl SET code=?, parameter=?, category=?, branch=?, location=? WHERE id=?';
-        $types = 'sssssi';
-        $values = array($code, $parameter, $category, $branch, $location, $id);
+        if (!$ownership || (int)$ownership['id'] !== (int)$id || (int)$ownership['category_id'] <= 0 || trim((string)$ownership['branch']) === '') {
+            throw new RuntimeException('The selected parameter ownership could not be verified.');
+        }
+        $sql = 'UPDATE daily_parameter_tbl p
+                INNER JOIN daily_inspection_category_tbl c ON c.category_id=p.category_id
+                SET p.code=?,p.parameter=?,p.category=c.category,p.branch=c.branch,p.location=?
+                WHERE p.id=? AND p.category_id=? AND c.branch=?';
+        $types = 'sssiis';
+        $values = array($code, $parameter, $location, $id, (int)$ownership['category_id'], $ownership['branch']);
     } else {
         $sql = 'INSERT INTO daily_parameter_tbl (code,parameter,category,branch,location,added_by) VALUES (?,?,?,?,?,?)';
         $types = 'ssssss';
