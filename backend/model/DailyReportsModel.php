@@ -174,7 +174,7 @@ function dailyReportsMonthlyChecklist($form, $month)
     unset($parameter);
 
     $results = mysqli_prepare($conn, "SELECT DATE(COALESCE(r.inspection_date,t.submitted_at)) AS inspection_date,
-        DATE(t.reviewed_at) AS approval_date,t.parameter_id,answer.what_to_check_id,answer.status AS answer_status,t.submitted_by,t.reviewed_by,t.status AS transaction_status
+        t.parameter_id,answer.what_to_check_id,answer.status AS answer_status,t.submitted_by,t.reviewed_by,t.status AS transaction_status
         FROM transactions_tbl t
         LEFT JOIN daily_inspection_roster_tbl r ON r.transaction_id=t.transaction_id
         INNER JOIN daily_inspections_what_to_check_tbl answer ON answer.transaction_id=t.transaction_id
@@ -204,10 +204,8 @@ function dailyReportsMonthlyChecklist($form, $month)
         $approver = trim((string)$result['reviewed_by']);
         if ($approver !== '' && strtolower(trim((string)$result['transaction_status'])) === 'approved') {
             $approvedBy[strtolower($approver)] = $approver;
-            $approvalDate = $result['approval_date'];
-            if ($approvalDate !== null && $approvalDate !== '') {
-                $approvers[$approvalDate][strtolower($approver)] = $approver;
-            }
+            // Approval names belong to the transaction's inspection date, not reviewed_at.
+            $approvers[$date][strtolower($approver)] = $approver;
         }
         if (!isset($itemIndex[$key])) continue;
         $item = &$rows[$parameterId]['items'][$itemIndex[$key]];
