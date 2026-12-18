@@ -853,6 +853,215 @@ main.body .small.mt-3 .badge {
   border-radius: 10px !important;
 }
 
+.daily-date-modal-subtitle {
+  margin-top: .2rem;
+  color: #7a8796;
+  font-size: .78rem;
+  font-weight: 500;
+}
+
+.daily-date-record-count {
+  display: inline-flex;
+  align-items: center;
+  margin-left: .35rem;
+  padding: .12rem .4rem;
+  border-radius: 999px;
+  background: #edf3f9;
+  color: #557ba5;
+  font-size: .68rem;
+  font-weight: 700;
+}
+
+#dailyDateDetailsModal .modal-body {
+  min-height: 120px;
+  max-height: min(54vh, 460px);
+}
+
+.daily-record-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .9rem 1rem;
+  border: 1px solid #e4eaf1;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(39, 58, 82, .035);
+}
+
+.daily-record-card-main {
+  min-width: 0;
+}
+
+.daily-record-category {
+  margin: 0 0 .5rem;
+  color: #344154;
+  font-size: .9rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.daily-record-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem 1.25rem;
+  margin: 0;
+}
+
+.daily-record-meta > div {
+  min-width: 120px;
+}
+
+.daily-record-meta dt {
+  margin-bottom: .08rem;
+  color: #8a96a5;
+  font-size: .66rem;
+  font-weight: 700;
+  letter-spacing: .035em;
+  text-transform: uppercase;
+}
+
+.daily-record-meta dd {
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+  margin: 0;
+  color: #526074;
+  font-size: .78rem;
+  font-weight: 600;
+}
+
+.daily-record-meta i {
+  color: #7392b4;
+}
+
+.daily-record-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-end;
+  flex-direction: column;
+  gap: .55rem;
+}
+
+.daily-record-status {
+  padding: .22rem .48rem;
+  border-radius: 999px;
+  font-size: .68rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.daily-record-status.is-pending {
+  background: #fff3cd;
+  color: #8a6710;
+}
+
+.daily-record-status.is-approved {
+  background: #e0f2e7;
+  color: #28734d;
+}
+
+.daily-record-status.is-rejected {
+  background: #fbe5e7;
+  color: #ad3c4a;
+}
+
+.daily-record-view {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 30px;
+  padding: .28rem .55rem;
+  border: 1px solid #d7e2ef;
+  border-radius: 7px;
+  background: #f8fbfe;
+  color: #517da9;
+  font-size: .72rem;
+  font-weight: 700;
+}
+
+.daily-record-view:hover,
+.daily-record-view:focus-visible {
+  border-color: #a9c2dd;
+  background: #edf5ff;
+  color: #3f6f9f;
+}
+
+.daily-record-empty {
+  display: grid;
+  min-height: 170px;
+  place-content: center;
+  justify-items: center;
+  padding: 1.5rem;
+  border: 1px dashed #d5e0eb;
+  border-radius: 12px;
+  background: #fafcff;
+  color: #7b8898;
+  text-align: center;
+}
+
+.daily-record-empty > i {
+  margin-bottom: .5rem;
+  color: #89a6c2;
+  font-size: 1.6rem;
+}
+
+.daily-record-empty h6 {
+  margin: 0 0 .2rem;
+  color: #536174;
+  font-size: .9rem;
+  font-weight: 700;
+}
+
+.daily-record-empty p {
+  max-width: 270px;
+  margin: 0;
+  font-size: .78rem;
+}
+
+.daily-nw-context {
+  margin-bottom: .9rem;
+  color: #728094;
+  font-size: .8rem;
+}
+
+#nwModal .form-label {
+  color: #526074;
+  font-size: .78rem;
+  font-weight: 700;
+}
+
+#nwModal .form-control {
+  min-height: 88px;
+  border-color: #dce5ee;
+  border-radius: 9px;
+  font-size: .82rem;
+}
+
+@media (max-width: 575.98px) {
+  .daily-record-card {
+    align-items: stretch;
+    flex-direction: column;
+    gap: .75rem;
+  }
+
+  .daily-record-actions {
+    align-items: center;
+    flex-direction: row;
+    justify-content: space-between;
+  }
+
+  .daily-record-meta {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: .45rem;
+  }
+
+  .daily-record-view {
+    justify-content: center;
+  }
+}
+
 #dailyReportsRemoveNwModal dl {
   display: grid;
   grid-template-columns: minmax(110px, .7fr) minmax(0, 1.5fr);

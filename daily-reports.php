@@ -45,7 +45,9 @@
         </main><?php include 'partials/daily-inspection-review-modal.php'; ?><?php include 'partials/daily-reports-remove-nw-modal.php'; ?><div class="modal fade" id="dailyDateDetailsModal" tabindex="-1" aria-labelledby="selectedDateTitle" aria-hidden="true">
             <div class="modal-dialog modal-lg modal-dialog-scrollable">
                 <div class="modal-content">
-                    <div class="modal-header"><h5 class="modal-title" id="selectedDateTitle">Select a date</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+                    <div class="modal-header">
+                        <div><h5 class="modal-title" id="selectedDateTitle">Select a date</h5><p class="daily-date-modal-subtitle mb-0">Daily Inspection Records <span id="dailyDateRecordCount" class="daily-date-record-count d-none"></span></p></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
                     <div class="modal-body"><div id="dailyDateRecords" class="vstack gap-2"></div></div>
                     <div class="modal-footer"><button id="setNoWork" class="btn btn-primary d-none">Set No Work</button><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button></div>
                 </div>
@@ -58,7 +60,7 @@
                     </div>
                     <div class="modal-body">
                         <div id="nwError" class="alert alert-danger d-none"></div>
-                        <p id="nwContext" class="small text-body-secondary"></p><textarea id="nwReason" class="form-control" rows="3" placeholder="Reason"></textarea>
+                        <p id="nwContext" class="daily-nw-context"></p><label for="nwReason" class="form-label">Reason</label><textarea id="nwReason" class="form-control" rows="3" placeholder="Describe why inspections are not scheduled for this date."></textarea>
                     </div>
                     <div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button id="nwSave" class="btn btn-primary">Confirm No Work</button></div>
                 </div>

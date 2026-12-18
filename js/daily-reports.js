@@ -45,6 +45,12 @@
   const url = (p) =>
     "backend/controller/DailyReportsController.php?" +
     new URLSearchParams({ ...p, category_id: c.category, branch: c.branch });
+  const recordStatusClass = (status) => {
+    const value = String(status ?? "").toLowerCase();
+    if (value === "approved") return "is-approved";
+    if (value === "rejected") return "is-rejected";
+    return "is-pending";
+  };
   async function load() {
     let p = await (
         await fetch(url({ action: "month", month: c.month }))
@@ -119,6 +125,18 @@
         )
         .join("") ||
       '<span class="text-body-secondary">No inspection record.</span>';
+    const dateRecords = p.records || [];
+    const recordCount = document.getElementById("dailyDateRecordCount");
+    recordCount.textContent = `${dateRecords.length} ${dateRecords.length === 1 ? "record" : "records"}`;
+    recordCount.classList.toggle("d-none", !dateRecords.length);
+    records.innerHTML =
+      dateRecords
+        .map(
+          (r) =>
+            `<article class="daily-record-card"><div class="daily-record-card-main"><h6 class="daily-record-category">${esc(r.category)}</h6><dl class="daily-record-meta"><div><dt>Location</dt><dd><i class="bi bi-geo-alt" aria-hidden="true"></i>${esc(r.location)}</dd></div><div><dt>Inspector</dt><dd><i class="bi bi-person" aria-hidden="true"></i>${esc(r.inspector)}</dd></div></dl></div><div class="daily-record-actions"><span class="daily-record-status ${recordStatusClass(r.status)}">${esc(r.status)}</span><button class="btn daily-record-view" onclick="viewDailyInspectionReview(${r.transaction_id})"><i class="bi bi-eye" aria-hidden="true"></i>View Details</button></div></article>`,
+        )
+        .join("") ||
+      '<section class="daily-record-empty"><i class="bi bi-calendar-x" aria-hidden="true"></i><h6>No Inspection Records</h6><p>There are no inspection records for this date.</p></section>';
     let b = document.getElementById("setNoWork");
     b.classList.toggle("d-none", !c.canManage);
     b.textContent = nw ? "Edit No Work" : "Set No Work";
@@ -128,6 +146,7 @@
     document.getElementById("nwTitle").textContent = nw
       ? "Edit No Work"
       : "Set No Work";
+    document.getElementById("nwContext").textContent = `Apply this schedule to ${selected}.`;
     document.getElementById("nwReason").value = nw?.reason || "";
     modalManager.show("nwModal");
   };
