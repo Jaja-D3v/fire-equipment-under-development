@@ -54,7 +54,9 @@
       document
         .getElementById("dailyReportsRemoveNwError")
         .classList.add("d-none");
-      bootstrap.Modal.getOrCreateInstance(modalElement).show();
+      const modalManager = window.dailyReportsModalManager;
+      if (modalManager) modalManager.show(modalElement);
+      else bootstrap.Modal.getOrCreateInstance(modalElement).show();
     });
     document
       .getElementById("dailyReportsRemoveNwConfirm")

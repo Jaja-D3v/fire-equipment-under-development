@@ -33,6 +33,11 @@
   };
   const clearError = (id) =>
     document.getElementById(id)?.classList.add("d-none");
+  const showReviewModal = () => {
+    const modalManager = window.dailyReportsModalManager;
+    if (modalManager) modalManager.show(modalElement);
+    else bootstrap.Modal.getOrCreateInstance(modalElement).show();
+  };
 
   function showEvaluationSuccess(decision) {
     const notification = document.getElementById(
@@ -169,7 +174,7 @@
           saveDailyCorrection(checkbox),
         );
       });
-    bootstrap.Modal.getOrCreateInstance(modalElement).show();
+    showReviewModal();
   }
 
   async function saveDailyCorrection(checkbox) {
@@ -351,7 +356,7 @@
       );
     } catch (error) {
       showError("dailyReviewError", error.message);
-      bootstrap.Modal.getOrCreateInstance(modalElement).show();
+      showReviewModal();
     }
   };
 
@@ -386,7 +391,7 @@
       );
     } catch (error) {
       showError("dailyReviewError", error.message);
-      bootstrap.Modal.getOrCreateInstance(modalElement).show();
+      showReviewModal();
     }
   };
 

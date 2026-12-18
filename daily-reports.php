@@ -24,12 +24,12 @@
 ?>
 
 
-<body>
+<body class="daily-reports-page">
     <?php include 'partials/side-nav.php'; ?>
     <div class="wrapper d-flex flex-column min-vh-100">
-        <?php include 'partials/header-nav.php'; ?><main class="body flex-grow-1 p-3 p-md-4 bg-body-tertiary">
-            <div class="container-fluid">
-                <div class="bg-white rounded-4 border p-3 p-md-4">
+        <?php include 'partials/header-nav.php'; ?><main class="body daily-reports-main flex-grow-1 p-3 p-md-4 bg-body-tertiary">
+            <div class="container-fluid daily-reports-container">
+                <div class="bg-white rounded-4 border p-3 p-md-4 daily-reports-panel">
                     <h3 class="mb-1">Daily Reports</h3>
                     <p class="text-body-secondary">Monthly Daily Inspection status and No Work scheduling.</p>
                     <form class="row g-2 align-items-center" method="get">
@@ -40,12 +40,17 @@
                     <div class="daily-reports-calendar-nav mt-4"><a class="btn btn-outline-primary btn-sm" href="daily-reports.php?category_id=<?= $categoryId ?>&month=<?= date('Y-m', strtotime($month . '-01 -1 month')) ?>">Previous</a><strong id="calendarTitle"><?= date('F Y', strtotime($month . '-01')) ?></strong><a class="btn btn-outline-primary btn-sm" href="daily-reports.php?category_id=<?= $categoryId ?>&month=<?= date('Y-m', strtotime($month . '-01 +1 month')) ?>">Next</a></div>
                     <div id="dailyCalendar" class="row row-cols-7 g-2 mt-3"></div>
                     <div class="small mt-3"><span class="badge bg-secondary">NW</span> No Work <span class="badge bg-warning text-dark">Pending</span> <span class="badge bg-success">Approved</span> <span class="badge bg-danger">Rejected</span> <span class="badge daily-calendar-status-missing">No Inspection Recorded</span></div>
-                    <hr>
-                    <h5 id="selectedDateTitle">Select a date</h5>
-                    <div id="dailyDateRecords" class="vstack gap-2"></div><button id="setNoWork" class="btn btn-primary mt-3 d-none">Set No Work</button>
                 </div>
             </div>
-        </main><?php include 'partials/daily-inspection-review-modal.php'; ?><?php include 'partials/daily-reports-remove-nw-modal.php'; ?><div class="modal fade" id="nwModal" tabindex="-1">
+        </main><?php include 'partials/daily-inspection-review-modal.php'; ?><?php include 'partials/daily-reports-remove-nw-modal.php'; ?><div class="modal fade" id="dailyDateDetailsModal" tabindex="-1" aria-labelledby="selectedDateTitle" aria-hidden="true">
+            <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                <div class="modal-content">
+                    <div class="modal-header"><h5 class="modal-title" id="selectedDateTitle">Select a date</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+                    <div class="modal-body"><div id="dailyDateRecords" class="vstack gap-2"></div></div>
+                    <div class="modal-footer"><button id="setNoWork" class="btn btn-primary d-none">Set No Work</button><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button></div>
+                </div>
+            </div>
+        </div><div class="modal fade" id="nwModal" tabindex="-1">
             <div class="modal-dialog">
                 <div class="modal-content">
                     <div class="modal-header">

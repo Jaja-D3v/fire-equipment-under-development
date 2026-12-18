@@ -4,7 +4,32 @@
     records = document.getElementById("dailyDateRecords");
   cal.className = "daily-reports-calendar";
   let selected = "",
-    nw = null;
+    nw = null,
+    detailRequest = 0;
+  const modalManager = {
+    show(target) {
+      const modalElement =
+        typeof target === "string" ? document.getElementById(target) : target;
+      if (!modalElement || modalElement.classList.contains("show")) return;
+      const activeModals = [...document.querySelectorAll(".modal.show")].filter(
+        (element) => element !== modalElement,
+      );
+      if (!activeModals.length) {
+        bootstrap.Modal.getOrCreateInstance(modalElement).show();
+        return;
+      }
+      let remaining = activeModals.length;
+      const showWhenHidden = () => {
+        remaining -= 1;
+        if (remaining === 0) bootstrap.Modal.getOrCreateInstance(modalElement).show();
+      };
+      activeModals.forEach((element) => {
+        element.addEventListener("hidden.bs.modal", showWhenHidden, { once: true });
+        bootstrap.Modal.getOrCreateInstance(element).hide();
+      });
+    },
+  };
+  window.dailyReportsModalManager = modalManager;
   const esc = (v) =>
     String(v ?? "").replace(
       /[&<>"']/g,
@@ -62,7 +87,8 @@
               : x === "Rejected"
                 ? "bg-danger"
                 : "daily-calendar-status-missing";
-        return `<button class="daily-calendar-day" data-date="${d}"><b class="daily-calendar-day-number">${i + 1}</b>${x ? `<span class="badge daily-calendar-status ${statusClass}">${x}</span>` : ""}</button>`;
+        const isToday = d === c.today;
+        return `<button class="daily-calendar-day${isToday ? " is-today" : ""}" data-date="${d}"${isToday ? ' aria-current="date"' : ""}><b class="daily-calendar-day-number">${i + 1}</b>${x ? `<span class="badge daily-calendar-status ${statusClass}">${x}</span>` : ""}</button>`;
       }).join("") +
       Array((7 - ((days + n) % 7)) % 7)
         .fill('<div class="daily-calendar-blank" aria-hidden="true"></div>')
@@ -79,10 +105,12 @@
     );
   }
   async function date(d, n) {
+    const requestId = ++detailRequest;
     selected = d;
     nw = n || null;
     document.getElementById("selectedDateTitle").textContent = d;
     let p = await (await fetch(url({ action: "date", date: d }))).json();
+    if (requestId !== detailRequest) return;
     records.innerHTML =
       (p.records || [])
         .map(
@@ -94,15 +122,14 @@
     let b = document.getElementById("setNoWork");
     b.classList.toggle("d-none", !c.canManage);
     b.textContent = nw ? "Edit No Work" : "Set No Work";
+    modalManager.show("dailyDateDetailsModal");
   }
   document.getElementById("setNoWork").onclick = () => {
     document.getElementById("nwTitle").textContent = nw
       ? "Edit No Work"
       : "Set No Work";
     document.getElementById("nwReason").value = nw?.reason || "";
-    bootstrap.Modal.getOrCreateInstance(
-      document.getElementById("nwModal"),
-    ).show();
+    modalManager.show("nwModal");
   };
   document.getElementById("nwSave").onclick = async () => {
     let reason = document.getElementById("nwReason").value.trim();
