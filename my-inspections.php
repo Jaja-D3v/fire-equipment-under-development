@@ -94,6 +94,7 @@ $paginatedInspections = $myInspections;
                     <option value="all" <?= $equipmentType === 'all' ? 'selected' : '' ?>>All Equipments</option>
                     <option value="Fire Extinguisher" <?= $equipmentType === 'Fire Extinguisher' ? 'selected' : '' ?>>Fire Extinguisher</option>
                     <option value="Chemical Spill Kit" <?= $equipmentType === 'Chemical Spill Kit' ? 'selected' : '' ?>>Chemical Spill Kit</option>
+                    <option value="Daily Inspection" <?= $equipmentType === 'Daily Inspection' ? 'selected' : '' ?>>Daily Inspection</option>
                   </select>
                 </div>
 
@@ -1043,6 +1044,27 @@ $paginatedInspections = $myInspections;
           </div>
         </div>
 
+          <?php elseif (($inspection['equipment_type'] ?? '') === 'Daily Inspection'): ?>
+            <div class="d-flex align-items-center gap-2 mb-3">
+              <div class="d-flex align-items-center justify-content-center rounded-3 flex-shrink-0" style="width:34px;height:34px;background:#E8EDF5;color:#203D70;">
+                <i class="bi bi-clipboard2-check fs-5"></i>
+              </div>
+              <div>
+                <h6 class="fw-bold mb-1" style="font-size:13px;color:#212529;">Daily Inspection Information</h6>
+                <small style="font-size:10px;color:#667085;">Submitted Daily Inspection record</small>
+              </div>
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-12 col-sm-6"><div class="border rounded-3 p-2 h-100"><small class="text-body-secondary d-block">CATEGORY</small><strong><?= htmlspecialchars((string) ($inspection['type'] ?? 'Daily Inspection'), ENT_QUOTES, 'UTF-8') ?></strong></div></div>
+              <div class="col-12 col-sm-6"><div class="border rounded-3 p-2 h-100"><small class="text-body-secondary d-block">LOCATION</small><strong><?= htmlspecialchars((string) $inspection['location'], ENT_QUOTES, 'UTF-8') ?></strong></div></div>
+              <div class="col-12 col-sm-6"><div class="border rounded-3 p-2 h-100"><small class="text-body-secondary d-block">BRANCH</small><strong><?= htmlspecialchars((string) $inspection['branch'], ENT_QUOTES, 'UTF-8') ?></strong></div></div>
+              <div class="col-12 col-sm-6"><div class="border rounded-3 p-2 h-100"><small class="text-body-secondary d-block">INSPECTED BY</small><strong><?= htmlspecialchars((string) $inspection['inspected_by'], ENT_QUOTES, 'UTF-8') ?></strong></div></div>
+              <div class="col-12 col-sm-6"><div class="border rounded-3 p-2 h-100"><small class="text-body-secondary d-block">DATE INSPECTED</small><strong><?= $inspectionDate ? date('M d, Y h:i A', $inspectionDate) : 'N/A' ?></strong></div></div>
+              <div class="col-12 col-sm-6"><div class="border rounded-3 p-2 h-100"><small class="text-body-secondary d-block">REVIEWED BY</small><strong><?= htmlspecialchars((string) ($inspection['reviewed_by'] ?? 'N/A'), ENT_QUOTES, 'UTF-8') ?></strong></div></div>
+              <?php if ($isRejected && trim((string) ($inspection['rejection_reason'] ?? '')) !== ''): ?>
+                <div class="col-12"><div class="border rounded-3 p-2 h-100"><small class="text-body-secondary d-block">REJECTION REASON</small><span><?= nl2br(htmlspecialchars((string) $inspection['rejection_reason'], ENT_QUOTES, 'UTF-8')) ?></span></div></div>
+              <?php endif; ?>
+            </div>
           <?php else: ?>
             <div class="d-flex align-items-center gap-2 mb-3">
               <div class="d-flex align-items-center justify-content-center rounded-3 flex-shrink-0" style="width:34px;height:34px;background:#E8EDF5;color:#203D70;">

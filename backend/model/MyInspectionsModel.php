@@ -109,6 +109,62 @@ function myInspectionsGetTransactionRowsSql(): string
            AND t.transaction_type = 'inspection'
            AND t.inspection_id = c.inspection_id
            AND t.branch = c.branch
+
+        UNION ALL
+
+        SELECT
+            MIN(t.transaction_id) AS transaction_id,
+            t.inspection_id,
+            'Daily Inspection' AS equipment_type,
+            t.branch,
+            CASE LOWER(TRIM(MAX(t.status)))
+                WHEN 'pending' THEN 'Pending'
+                WHEN 'approved' THEN 'Approved'
+                WHEN 'rejected' THEN 'Rejected'
+                ELSE MAX(t.status)
+            END AS evaluation_status,
+            MAX(t.submitted_by) AS submitted_by,
+            MAX(t.reviewed_by) AS reviewed_by,
+            MAX(t.rejection_reason) AS rejection_reason,
+            MAX(t.reviewed_at) AS reviewed_at,
+            MAX(t.submitted_at) AS submitted_at,
+            t.inspection_id AS inspect_id,
+            MAX(c.qr_code) AS extinguisher_code,
+            COALESCE(NULLIF(r.location, ''), MAX(c.location), '') AS location,
+            t.category AS type,
+            NULL AS capacity,
+            NULL AS class,
+            MAX(CONCAT(COALESCE(r.inspection_date, DATE(t.submitted_at)), ' ', TIME(t.submitted_at))) AS date_inspected,
+            MAX(t.submitted_by) AS inspected_by,
+            MAX(t.reviewed_by) AS verified_and_approved_by,
+            NULL AS action_taken,
+            NULL AS remarks,
+            NULL AS target_date_of_implementation,
+            NULL AS is_seal_ok,
+            NULL AS is_pin_ok,
+            NULL AS is_pressure_ok,
+            NULL AS is_hose_ok,
+            NULL AS is_nozzle_ok,
+            NULL AS is_belt_ok,
+            NULL AS is_cylinder_body_ok,
+            NULL AS is_demarcation_line_ok,
+            NULL AS is_signage_ok,
+            NULL AS condition_status,
+            NULL AS rejected_by,
+            NULL AS is_cleaning_of_unit_ok,
+            MAX(t.rejection_reason) AS reject_reason,
+            CASE WHEN LOWER(TRIM(MAX(t.status))) = 'rejected' THEN MAX(t.reviewed_at) ELSE NULL END AS rejection_date
+        FROM transactions_tbl AS t
+        INNER JOIN daily_inspection_roster_tbl AS r
+            ON r.transaction_id = t.transaction_id
+        INNER JOIN daily_parameter_tbl AS p
+            ON p.id = t.parameter_id
+        LEFT JOIN daily_inspection_category_tbl AS c
+            ON c.category_id = p.category_id
+        WHERE t.transaction_type = 'daily_inspection'
+        GROUP BY t.category, t.branch, t.inspection_id,
+                 DATE(COALESCE(r.inspection_date, t.submitted_at)),
+                 COALESCE(NULLIF(r.location, ''), c.location, '')
     )";
 }
 
@@ -139,11 +195,12 @@ function myInspectionsBuildFilters(
             OR i.inspected_by LIKE ?
             OR i.location LIKE ?
             OR i.equipment_type LIKE ?
+            OR i.type LIKE ?
         )";
 
         $searchTerm = '%' . $search . '%';
 
-        for ($x = 0; $x < 5; $x++) {
+        for ($x = 0; $x < 6; $x++) {
             $params[] = $searchTerm;
             $types .= 's';
         }
@@ -175,7 +232,7 @@ function myInspectionsBuildFilters(
         $types .= 's';
     }
 
-    if ($equipmentType !== 'all' && in_array($equipmentType, array('Fire Extinguisher', 'Chemical Spill Kit'), true)) {
+    if ($equipmentType !== 'all' && in_array($equipmentType, array('Fire Extinguisher', 'Chemical Spill Kit', 'Daily Inspection'), true)) {
         $where[] = 'i.equipment_type = ?';
         $params[] = $equipmentType;
         $types .= 's';
@@ -216,7 +273,9 @@ function myInspectionsBindParams(
 
 function myInspectionsLatestRecordCondition(string $rowsSql): string
 {
-    return "NOT EXISTS (
+    return "(
+        i.equipment_type = 'Daily Inspection'
+        OR NOT EXISTS (
         SELECT 1
         FROM {$rowsSql} AS newer
         WHERE newer.equipment_type = i.equipment_type
@@ -234,7 +293,7 @@ function myInspectionsLatestRecordCondition(string $rowsSql): string
                   AND newer.transaction_id > i.transaction_id
               )
           )
-    )";
+    ))";
 }
 
 function myInspectionsAttachChemicalKitChecklists(array $records): array

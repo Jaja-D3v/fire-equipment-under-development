@@ -25,7 +25,7 @@ function getMyInspectionsPageData(): array
     }
 
     $equipmentType = (string) ($_GET['equipment'] ?? 'all');
-    $allowedEquipmentTypes = ['all', 'Fire Extinguisher', 'Chemical Spill Kit'];
+    $allowedEquipmentTypes = ['all', 'Fire Extinguisher', 'Chemical Spill Kit', 'Daily Inspection'];
     if (!in_array($equipmentType, $allowedEquipmentTypes, true)) {
         $equipmentType = 'all';
     }
