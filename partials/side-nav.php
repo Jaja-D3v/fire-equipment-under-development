@@ -159,28 +159,32 @@
           Device Scan QR CODE
         </a>
       </li>
+      <?php if (in_array(strtolower(trim($_SESSION['Role'] ?? '')), ['inspector', 'super admin'], true)): ?>
 
-      <li class="nav-item">
-        <a class="nav-link" href="my-inspections.php">
-          <i class="fa-solid fa-magnifying-glass-chart"></i>
-          Inspection Records
-        </a>
-      </li>
 
-      <li class="nav-item">
-        <a class="nav-link" href="inspector-rejected-inspection.php">
-          <i class="fa-solid fa-file-circle-xmark"></i>
-          <span>Rejected Inspection</span>
-          <?php if ($rejectedInspectionCount > 0): ?>
-            <span
-              class="ms-2 d-inline-flex align-items-center justify-content-center bg-danger text-white fw-semibold"
-              style="min-width: 1.25rem; height: 1.25rem; padding: 0 .25rem; border-radius: 999px; font-size: .65rem; line-height: 1;"
-              aria-label="<?= $rejectedInspectionCount ?> rejected inspections">
-              <?= $rejectedInspectionCount ?>
-            </span>
-          <?php endif; ?>
-        </a>
-      </li>
+        <li class="nav-item">
+          <a class="nav-link" href="my-inspections.php">
+            <i class="fa-solid fa-magnifying-glass-chart"></i>
+            Inspection Records
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link" href="inspector-rejected-inspection.php">
+            <i class="fa-solid fa-file-circle-xmark"></i>
+            <span>Rejected Inspection</span>
+            <?php if ($rejectedInspectionCount > 0): ?>
+              <span
+                class="ms-2 d-inline-flex align-items-center justify-content-center bg-danger text-white fw-semibold"
+                style="min-width: 1.25rem; height: 1.25rem; padding: 0 .25rem; border-radius: 999px; font-size: .65rem; line-height: 1;"
+                aria-label="<?= $rejectedInspectionCount ?> rejected inspections">
+                <?= $rejectedInspectionCount ?>
+              </span>
+            <?php endif; ?>
+          </a>
+        </li>
+      <?php endif; ?>
+
     <?php endif; ?>
 
 
@@ -309,7 +313,7 @@
     <li class="nav-item">
       <a class="nav-link" href="daily-reports.php">
         <i class="fa-solid fa-list-check"></i>
-        Daily Inspection (In Progress)
+        Daily Inspection 
       </a>
     </li>
 
